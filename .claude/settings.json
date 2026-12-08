@@ -13,9 +13,7 @@
       "Write(**/*.cds)",
       "Write(**/*.json)",
       "Write(**/*.md)",
-      "Write(**/*.yml)"
-    ],
-    "ask": [
+      "Write(**/*.yml)",
       "Bash(git add:*)",
       "Bash(git commit:*)",
       "Bash(git push:*)"
