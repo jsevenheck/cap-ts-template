@@ -1,0 +1,19 @@
+_schema-version: "3.3.0"
+extends: cap-template
+ID: cap-template.test
+
+# SAP HANA Cloud (default): the HDI container `cap-template-db` is created by
+# `cf deploy` on the HANA Cloud instance available in the target space — no
+# instance name needed. Only if several HANA Cloud instances are available,
+# pin the one to use:
+# resources:
+#   - name: cap-template-db
+#     parameters:
+#       config:
+#         database_id: YOUR_TEST_HANA_DATABASE_ID
+
+# PostgreSQL alternative — see docs/postgresql.md:
+# resources:
+#   - name: cap-template-postgres
+#     parameters:
+#       service-name: YOUR_TEST_POSTGRES_INSTANCE_NAME

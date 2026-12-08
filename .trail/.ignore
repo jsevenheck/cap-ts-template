@@ -1,0 +1,6 @@
+# trail's cache is gitignored (.trail/.gitignore) but its cards should stay
+# greppable: ripgrep reads .ignore before .gitignore in the same directory,
+# so this re-admits the tree to search only.
+!cache/
+cache/.cache/
+cache/.graph/

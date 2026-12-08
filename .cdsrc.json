@@ -1,0 +1,59 @@
+{
+  "requires": {
+    "audit-log": {
+      "[development]": { "kind": "audit-log-to-console" },
+      "[test]": { "kind": "audit-log-to-console" }
+    },
+    "[hybrid]": { "audit-log": false },
+    "[production]": { "audit-log": false },
+    "db": {
+      "kind": "sqlite",
+      "[test]": { "credentials": { "url": ":memory:" } },
+      "[pg]": {
+        "kind": "postgres",
+        "credentials": {
+          "host": "localhost",
+          "port": 5432,
+          "user": "postgres",
+          "password": "postgres",
+          "database": "postgres"
+        }
+      },
+      "[hybrid]": {
+        "kind": "hana"
+      },
+      "[production]": {
+        "kind": "hana"
+      }
+    },
+    "auth": {
+      "[development]": {
+        "kind": "mocked",
+        "ams": {
+          "dclRoot": "ams/dcl",
+          "dcnRoot": "ams/.dcn"
+        },
+        "users": {
+          "admin": {
+            "roles": ["Admin"],
+            "policies": ["cap.Admin"]
+          },
+          "templateUser": {
+            "roles": ["TemplateUser"],
+            "policies": ["cap.TemplateUser"]
+          }
+        }
+      },
+      "[test]": {
+        "kind": "mocked",
+        "users": {
+          "admin": { "roles": ["Admin"] },
+          "templateUser": { "roles": ["TemplateUser"] }
+        }
+      },
+      "[production]": {
+        "kind": "ias"
+      }
+    }
+  }
+}

@@ -1,0 +1,31 @@
+# Build artefacts
+.npm-cache/
+reports/
+gen/
+app/router/webapp/
+mta_archives/
+
+# Dependencies
+node_modules/
+
+# Lockfile
+package-lock.json
+
+# CAP-generated DCN bundle (compiled by @sap/ams-dev from ams/dcl/)
+ams/.dcn/
+
+# Local dev tooling configs (pi/Claude/MCP — not part of the template)
+.pi/
+.claude/
+.trail/
+.mcp.json
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Logs
+*.log
+npm-debug.log*

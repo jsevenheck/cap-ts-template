@@ -1,0 +1,63 @@
+# CI output
+reports/
+
+# Node.js
+node_modules/
+npm-debug.log*
+*.log
+
+# CAP
+gen/
+_out/
+ams/.dcn/
+db.sqlite
+*.sqlite
+*.sqlite-shm
+*.sqlite-wal
+.cdsrc-private.json
+default-env.json
+default-services.json
+app/router/default-env.json
+!app/router/default-env.example.json
+.cds/
+
+# Environment & Secrets
+.env
+.env.local
+
+# Fiori/UI5
+dist/
+app/router/webapp/
+.appGenInfo.json
+sap-ui-cachebuster-info.json
+extended_runnable_file.html
+mock-preview/
+.che/
+
+# MTA/Deployment
+*.mtar
+mta_archives/
+archive.zip
+Makefile_*.mta
+.*_mta_build_tmp/
+
+# IDE
+.vscode/*
+!.vscode/mcp.json
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Local settings
+settings.local.json
+.npm-cache/
+.playwright-mcp
+
+# TypeScript generated output
+@cds-models/

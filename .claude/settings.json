@@ -1,0 +1,61 @@
+{
+  "permissions": {
+    "allow": [
+      "Read(**/*)",
+      "Edit(**/*.js)",
+      "Edit(**/*.mjs)",
+      "Edit(**/*.cds)",
+      "Edit(**/*.json)",
+      "Edit(**/*.md)",
+      "Edit(**/*.yml)",
+      "Write(**/*.js)",
+      "Write(**/*.mjs)",
+      "Write(**/*.cds)",
+      "Write(**/*.json)",
+      "Write(**/*.md)",
+      "Write(**/*.yml)"
+    ],
+    "deny": [
+      "Bash(rm -rf:*)",
+      "Bash(sudo:*)",
+      "Bash(chmod:*)",
+      "Bash(cat .env*)",
+      "Edit(.env*)",
+      "Edit(.claude/settings.json)",
+      "Edit(package-lock.json)",
+      "Write(.env*)",
+      "Write(.claude/settings.json)",
+      "Write(package-lock.json)",
+      "Read(.env*)",
+      "Read(**/graphify-out/**)",
+      "Read(**/*.pem)",
+      "Read(**/*.key)",
+      "Read(**/*.crt)",
+      "Read(**/node_modules/**)",
+      "Read(**/*.log)",
+      "Read(**/.git/**)",
+      "Bash(git add:*)",
+      "Bash(git commit:*)",
+      "Bash(git push:*)",
+      "Bash(git reset:*)",
+      "Bash(git rebase:*)",
+      "Bash(cf push:*)",
+      "Bash(cf login:*)",
+      "Bash(npm publish:*)",
+      "Bash(cds deploy:*)"
+    ]
+  },
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${CLAUDE_PROJECT_DIR:-.}/.trail/hook.cjs\" session-start || exit 0",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}

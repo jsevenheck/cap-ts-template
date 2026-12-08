@@ -1,0 +1,41 @@
+{
+  "mcpServers": {
+    "cap": {
+      "type": "stdio",
+      "command": "npx",
+      "args": [
+        "-y",
+        "@cap-js/mcp-server@latest"
+      ]
+    },
+    "fiori": {
+      "type": "stdio",
+      "timeout": 600,
+      "command": "npx",
+      "args": [
+        "--yes",
+        "@sap-ux/fiori-mcp-server@latest",
+        "fiori-mcp"
+      ]
+    },
+    "ui5": {
+      "type": "stdio",
+      "command": "cmd",
+      "args": [
+        "/c",
+        "npx",
+        "-y",
+        "@ui5/mcp-server"
+      ]
+    },
+    "trail": {
+      "type": "stdio",
+      "command": "npx",
+      "args": [
+        "-y",
+        "@trailhq/trail-code",
+        "mcp"
+      ]
+    }
+  }
+}

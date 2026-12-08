@@ -1,0 +1,20 @@
+{
+  "welcomeFile": "/index.html",
+  "authenticationMethod": "none",
+  "routes": [
+    {
+      "source": "^/index.html$",
+      "localDir": "."
+    },
+    {
+      "source": "^/odata/v4/template/(.*)$",
+      "target": "/odata/v4/template/$1",
+      "destination": "cap-backend"
+    },
+    {
+      "source": "^(.*)$",
+      "target": "$1",
+      "destination": "cap-backend"
+    }
+  ]
+}
