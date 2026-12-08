@@ -6,15 +6,7 @@ This app is deployed as an MTA (Multi-Target Application) to SAP BTP Cloud Found
 The deployment targets an **HDI container on SAP HANA Cloud** (created by `cf deploy`, plan `hdi-shared`).
 PostgreSQL is a prepared alternative — see [postgresql.md](postgresql.md) for the switch.
 
-```
-Browser → [Approuter] → [CAP Backend :4004] → [SAP HANA Cloud (HDI container)]
-               IAS OAuth2          IAS X.509 mTLS
-```
-
-**Deploy-time tasks (no-start modules):**
-
-- `cap-template-ams-policies-deployer` — deploys DCL role policies to IAS/AMS
-- `cap-template-db-deployer` — HDI deployer, deploys `gen/db` into the HDI container
+Runtime and module overview: [architecture.md](architecture.md). CI/CD-driven deployment: [ci-cd.md](ci-cd.md); this guide covers the manual way and what both have in common.
 
 ---
 
@@ -26,7 +18,7 @@ Browser → [Approuter] → [CAP Backend :4004] → [SAP HANA Cloud (HDI contain
 | -------------------- | -------------------------------------------------------- |
 | CF CLI               | https://docs.cloudfoundry.org/cf-cli/install-go-cli.html |
 | MBT (MTA Build Tool) | `npm install -g mbt`                                     |
-| CF Multiapps plugin  | `cf install-plugin multiapps`                            |
+| CF MultiApps plugin  | `cf install-plugin -r CF-Community "multiapps"`          |
 
 Verify:
 
@@ -219,8 +211,6 @@ cf deploy -i <operation-id> -a abort
 cf deploy mta_archives/cap-template_<previous-version>.mtar -e mta-dev.mtaext
 ```
 
----
-
 Redeploying an MTAR does not restore database contents. Review schema compatibility and your backup/restore plan before rolling back.
 
 ## Optional BTP Audit Log
@@ -264,10 +254,11 @@ local use instead.
 
 ## Service Bindings
 
-| CF Service Instance                                | Plan        | Used by                   |
-| -------------------------------------------------- | ----------- | ------------------------- |
-| `cap-template-db` (created by MTA, service `hana`) | hdi-shared  | CAP backend, HDI deployer |
-| `cap-template-ias`                                 | application | All modules (mTLS X.509)  |
+| CF Service Instance                                | Plan        | Used by                                          |
+| -------------------------------------------------- | ----------- | ------------------------------------------------ |
+| `cap-template-db` (created by MTA, service `hana`) | hdi-shared  | CAP backend, HDI deployer                        |
+| `cap-template-ias`                                 | application | srv, approuter, AMS deployer (X.509)             |
+| `cap-template-destination`                         | lite        | CAP backend ([destinations.md](destinations.md)) |
 
 ---
 
@@ -284,7 +275,3 @@ On HANA, `db/data` CSVs become `.hdbtabledata`, and HDI **owns** that data: it i
 deploy. Only put data there that users can never modify through the app
 ([CAP: CSV Data Gets Overridden](https://cap.cloud.sap/docs/guides/databases/hana#csv-data-gets-overridden)).
 If you later remove such CSVs, add `"src/gen/**/*.hdbtabledata"` to `db/undeploy.json`.
-
-## `@sap/ams` must be in `dependencies` (not just `devDependencies`)
-
-`@sap/xssec` v4 silently disables AMS if `@sap/ams` is not present as a runtime dependency → all users get HTTP 403.

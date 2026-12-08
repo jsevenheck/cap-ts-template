@@ -44,28 +44,7 @@ In your BTP subaccount under **Connectivity → Destinations**, create a new des
 
 ## 3. MTA Configuration (`mta.yaml`)
 
-### Add the Destination service as a resource
-
-```yaml
-resources:
-  - name: cap-template-destination
-    type: org.cloudfoundry.managed-service
-    parameters:
-      service: destination
-      service-plan: lite
-```
-
-### Bind it to the CAP backend module
-
-```yaml
-modules:
-  - name: cap-template-srv
-    requires:
-      - name: cap-template-db
-      - name: cap-template-ias
-        ...
-      - name: cap-template-destination   # add this
-```
+Already done in the template: the resource `cap-template-destination` (service `destination`, plan `lite`) exists and is bound to `cap-template-srv`.
 
 > If you also need to reach **on-premise systems via Cloud Connector**, add the Connectivity service the same way:
 >
@@ -226,6 +205,8 @@ So for a SuccessFactors OData API you would configure `https://<tenant>.successf
 
 ### Example
 
+The handlers in this template are TypeScript (`srv/code/`); the calls are the same.
+
 ```js
 const { getDestination } = require('@sap-cloud-sdk/connectivity');
 const { executeHttpRequest } = require('@sap-cloud-sdk/http-client');
@@ -277,7 +258,5 @@ For this project (IAS, no XSUAA): use `NoAuthentication` or `BasicAuthentication
 
 - [ ] `@sap-cloud-sdk/connectivity` and `@sap-cloud-sdk/http-client` installed
 - [ ] Destination created in BTP Cockpit (Connectivity → Destinations)
-- [ ] `cap-template-destination` resource added to `mta.yaml`
-- [ ] `cap-template-destination` bound to `cap-template-srv` in `mta.yaml`
 - [ ] Local dev: `cds bind -a cap-template-srv` + `cds watch --profile hybrid`
 - [ ] Handler code uses `getDestination` + `executeHttpRequest`

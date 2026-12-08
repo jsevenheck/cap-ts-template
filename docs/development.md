@@ -1,61 +1,47 @@
 # Local Development
 
-## Approuter (optional, for full flow testing)
+## `cds watch`
+
+`npx cds watch` starts CAP on http://localhost:4004 with SQLite (`db.sqlite`), mocked login and the Fiori app via `cds-plugin-ui5` (registered in `sapux` in `package.json`). Do not run `ui5 serve` separately. `cds watch` runs the TypeScript handlers directly; `npm start` (`cds-serve`) is the production start command and only works on the compiled build in `gen/srv`.
+
+Sample data comes from `test/data/` (development and tests only). After schema changes, run `npm run deploy:sqlite` to recreate `db.sqlite`.
+
+## Approuter (full flow)
 
 ```bash
-cp app/router/default-env.example.json app/router/default-env.json
-npm run start:router    # starts approuter at http://localhost:5000, no auth
+cp app/router/default-env.example.json app/router/default-env.json   # once; gitignored
+npm run start:router    # http://localhost:5000, proxies to cds watch on :4004
 ```
 
-Uses `xs-app-local.json` (`authenticationMethod: none`). The `start.js` script toggles between local and production config via `--local` flag.
-
-`default-env.json` is gitignored. The shipped `default-env.example.json` defines the `cap-backend` destination (`http://localhost:4004`, `forwardAuthToken: true`) that `xs-app-local.json` proxies through — without it the approuter starts but every request returns 500 (no destination resolvable).
-
-## SQLite
-
-```bash
-npm run deploy:sqlite   # = cds deploy --to sqlite → creates/updates db.sqlite + seeds CSV
-```
-
-`cds watch` auto-deploys schema to `db.sqlite` on startup. Sample data lives in `test/data/items.csv` — CAP loads `test/data` in development and tests only, never in `cds build --production`. Real initial data for production goes to `db/data/` ([deployment.md](deployment.md#initial-data-vs-test-data)).
+`start.js --local` loads `xs-app-local.json` (no IAS login, everything except the landing page is proxied to CAP). `default-env.json` defines the `cap-backend` destination; without it every proxied request fails with 500. Production uses `xs-app.json` with IAS, CSP and logout — not testable locally without an IAS binding.
 
 ## Local PostgreSQL (optional)
 
-Production uses SAP HANA Cloud by default (local testing against it: [Hybrid Testing](deployment.md#hybrid-testing-local-app-against-the-cloud-hdi-container)). For smoke-testing against real Postgres constraints/dialect without a BTP binding — e.g. when the project uses the [PostgreSQL alternative](postgresql.md) — this template ships `pg.yml` — SAP's own documented Docker setup for the standard `cds env` profile `[pg]` ([CAP docs: Using Docker](https://cap.cloud.sap/docs/guides/databases-postgres#using-docker)). `.cdsrc.json` maps the `[pg]` profile explicitly to `kind: postgres` with the container's default credentials (`localhost:5432`, `postgres`/`postgres`) — the explicit project config is required because the base `db.kind: sqlite` would otherwise win.
+For checking PostgreSQL behavior without BTP ([PostgreSQL alternative](postgresql.md)). `pg.yml` is SAP's documented Docker setup for the `[pg]` profile ([CAP: Using Docker](https://cap.cloud.sap/docs/guides/databases/postgres#using-docker)); it binds to `127.0.0.1` only.
 
 ```bash
-npm run db:pg:up        # docker compose -f pg.yml up -d --wait
-npm run deploy:pg       # cds deploy --profile pg
-npm run start:pg        # cds watch --profile pg
-npm run db:pg:down      # stop the container
+npm run db:pg:up      # start container
+npm run deploy:pg     # deploy schema + test data
+npm run start:pg      # cds watch --profile pg
+npm run db:pg:down
 ```
 
-This is independent of the SQLite dev flow above — use whichever fits the task; `cds watch` (no flag) still defaults to SQLite.
-
-## Known issue: `cds watch` crash on Windows
-
-`cds watch` combined with `cds-plugin-ui5` has been observed to crash on Windows/Node 24 with `Assertion failed: !_wcsnicmp(...)` (a libuv file-watcher assertion). This isn't an SAP-documented issue — it surfaced empirically on this stack. Excluding `ams/.dcn` from the watcher and pre-compiling DCL reduce but don't fully eliminate it. If you hit it, restarting `cds watch` is the immediate workaround; there's no permanent fix known at this time.
+To run locally against the real HANA HDI container instead: [Hybrid testing](deployment.md#hybrid-testing-local-app-against-the-cloud-hdi-container).
 
 ## TypeScript
 
-`srv/` and `test/` use TypeScript (`.ts`), compiled/typed via `@cap-js/cds-typer` + `@cap-js/cds-types`. The UI5 app under `app/items/` intentionally remains plain UI5 JavaScript, while `app/router/` and repo tooling scripts remain plain CJS `.js`. The UI5 app has a separate TypeScript toolchain and is not part of this CAP backend migration.
+- `typescript` is pinned to `6.0.3`. Before upgrading (TS 7 is the new Go-based compiler), check that `typescript-eslint` and `tsx` support the new version.
+- `tsconfig.json` uses `module`/`moduleResolution` `node16`: `@sap/cds` is CommonJS, TS 6's default `esnext` breaks the interop and `node10` is a hard error in TS 6. Don't change it.
+- `tsconfig.json` covers `srv/`, `tsconfig.test.json` adds `test/` (for `npm run typecheck`), `tsconfig.cdsbuild.json` is used by `cds build` and emits only `srv/` into `gen/srv`.
+- `@impl: './handler/TemplateService'` has no file extension so that `cds watch` resolves the `.ts` file and production resolves the compiled `.js`.
+- `test/vitest.setup.ts` registers `tsx` because `@sap/cds` loads `@impl` modules with a plain `require()` that cannot read `.ts` on its own.
+- `#cds-models/*` types are generated by `cds-typer` (gitignored); `npm test` and `npm run typecheck` regenerate them, `npm run generate:types` does it manually.
 
-**Version pin.** `typescript` is pinned to exactly `6.0.3` (not `^6`, not `latest`) in `package.json`. As of this writing, npm's `latest` tag for `typescript` is `7.x` — the new Go-based (`tsgo`) compiler rewrite. `6.0.3` is the last release of the classic JS-based compiler, with a fully mature `typescript-eslint`/`tsx`/`ts-node` ecosystem behind it. Don't bump past it without first checking that `typescript-eslint`'s peer range covers the new version (`npm view typescript-eslint peerDependencies`) and that `tsx`/`cds-tsx` still work with a TS 7 compiler.
+## Code style
 
-**`module`/`moduleResolution`.** `@sap/cds` is CommonJS, and this project's `package.json` has no `"type": "module"`. TypeScript 6.0 changed its _defaults_ for new configs to `module: esnext` — using that here breaks CJS↔ESM interop with `@sap/cds` at runtime. The classic CJS pairing, `module: commonjs` + `moduleResolution: node10`, still works, but TS 6.0 deprecated `node10` as a **hard error** (`TS5107`), not just a warning. `tsconfig.json` therefore uses `module: node16` + `moduleResolution: node16` instead — non-deprecated, and since `package.json` has no `"type": "module"`, `node16` still emits CommonJS for every file (it picks CJS vs ESM per-file from the nearest `package.json`'s `"type"` field). Do not "helpfully" switch either setting.
+Prettier formats (`.prettierrc.json`, `npm run format`); ESLint checks code quality only — `eslint-config-prettier` is the last entry in `eslint.config.mjs`. `npm run lint` covers `srv/` and the CDS models (with `@sap/eslint-plugin-cds`), `npm run lint:ui5` the UI5 app.
 
-**`tsconfig.json` vs `tsconfig.cdsbuild.json` vs `tsconfig.test.json`.** `tsconfig.json`'s `include` is scoped to `srv/**/*.ts` only. `tsconfig.cdsbuild.json` is used by the `cds-typer` build task and emits only the backend into `gen/srv`; it explicitly excludes `app`, `gen`, and `test`, so test-only tooling cannot leak into the production build. `tsconfig.test.json` extends the root config and adds `test/**/*.ts` back in, purely for local/CI type-checking (`npm run typecheck`) and editor IntelliSense.
+## Windows
 
-**`@impl` paths stay extension-less.** `srv/TemplateService.cds` references `@impl: './handler/TemplateService'` with no `.ts`/`.js` suffix. `cds watch`/`cds serve` auto-detect `tsconfig.json` and resolve it via `cds-tsx` (`.ts`, dev-time transpile-on-the-fly); after `cds build --production`, the same extension-less path resolves the compiled `.js` in `gen/srv`. Hardcoding either extension breaks the other mode.
-
-**Vitest + `.ts` service handlers.** `@sap/cds` loads the `@impl` module via a plain Node `require()` call internally — that's independent of Vitest's own esbuild transform pipeline, and outside `cds watch`/`cds serve` (which run `cds-tsx`) nothing registers `.ts` support for that `require()`. `test/vitest.setup.ts` (wired via `vitest.config.js`'s `setupFiles`) explicitly registers `tsx`'s CJS require hook (`tsx/cjs/api`) before `cds.test()` runs, so the plain `require()` inside `@sap/cds` can resolve `srv/handler/TemplateService.ts`. Removing that setup file reintroduces a `Cannot find module '.../TemplateService'` failure in `npm test` only (not in `cds watch`).
-
-**Regenerating model types.** `cds-typer` generates `#cds-models/*` (gitignored) from the CDS model. `npm run typecheck` regenerates these files before checking TypeScript, and `npm test` does so via the `pretest` lifecycle script; CI jobs therefore do not depend on locally generated files. Run `npm run generate:types` manually if editor types look stale; `cds build`'s own `typescript` task also regenerates them as part of a full build.
-
-## Code Style (Prettier)
-
-This project uses **Prettier 3** for code formatting. Rules live in `.prettierrc.json` (2-space indent, single quotes, semicolons, trailing commas, LF line endings). Excluded paths in `.prettierignore` mirror the build/local-tooling artefact set: `gen/`, `node_modules/`, `app/router/webapp/`, `mta_archives/`, `ams/.dcn/`, `.pi/`, `.claude/`.
-
-Run `npm run lint` for service code and CDS models in `srv/`, `db/` and `app/`. SAP's recommended model rules come from `@sap/eslint-plugin-cds`; UI5 JavaScript still uses `npm run lint:ui5`. Both are part of `lint:all` on both CI platforms.
-
-ESLint is wired to **not** check formatting (the canonical split: ESLint = code quality, Prettier = formatting). This is done by importing `eslint-config-prettier/flat` as the **last** entry in `eslint.config.mjs`, which disables all ESLint stylistic rules that conflict with Prettier. We deliberately do **not** use `eslint-plugin-prettier` — running Prettier inside ESLint is slower and produces noisier output.
+- **`cds watch` crash** with `Assertion failed: !_wcsnicmp(...)` (libuv file watcher, seen with `cds-plugin-ui5` on Node 24; not documented by SAP): restart `cds watch`. No permanent fix known.
+- **`Cannot find native binding`** in Vitest: npm sometimes skips the Windows binding ([npm/cli#4828](https://github.com/npm/cli/issues/4828)). Run `npm install @rolldown/binding-win32-x64-msvc --no-save` — never save it to `package.json`, that breaks `npm ci` on Linux CI.

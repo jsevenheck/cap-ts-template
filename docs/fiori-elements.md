@@ -43,20 +43,9 @@ Both `initialLoad` and `navigation` are required for a usable List Report:
 }
 ```
 
-## xs-app.json — welcomeFile + landing page route
+## Approuter routes
 
-`welcomeFile` points to the custom landing page. Add a dedicated route so the approuter serves `app/router/index.html` directly:
-
-```json
-{
-  "welcomeFile": "/index.html",
-  "authenticationMethod": "route",
-  "routes": [
-    { "source": "^/index.html$", "localDir": ".", "authenticationType": "ias" },
-    ...
-  ]
-}
-```
+The app is served by the approuter from `webapp/items` (`^/items/(.*)$` route with `"target": "$1"` — without `target` the full path is appended to `localDir` → 404). Adding another app: [adding-a-new-app.md](adding-a-new-app.md).
 
 ## FPM Custom Header Actions
 

@@ -1,39 +1,30 @@
-# Agent tooling (RTK, Trail, MCP)
+# Agent tooling
 
-Optional helper scripts install the RTK (Rust Token Killer) and Trail CLIs for the current user and offer global integrations with Claude Code and Pi. They skip installed tools and ask before changing agent configuration. They do **not** run project-local `trail init` or `trail build`.
+Optional. Nothing here is needed to build, test or deploy the app.
+
+## RTK and Trail setup
 
 ```powershell
-# Windows PowerShell — from this repository
-.\scripts\setup-agent-tools.ps1
+.\scripts\setup-agent-tools.ps1        # Windows
 ```
 
 ```bash
-# macOS — from this repository
-bash scripts/setup-agent-tools.sh
+bash scripts/setup-agent-tools.sh      # macOS
 ```
 
-On Windows, RTK is fetched from the official `rtk-ai/rtk` GitHub release into `~/.local/bin`; that directory is added to the current user's PATH without replacing existing entries. On macOS, the script uses Homebrew if available, otherwise RTK's official installer. Trail is installed with `npm install --global @trailhq/trail-code` (formerly `@nanonets/graft`) if missing. Both scripts verify RTK with `rtk gain` before offering integrations; they do not replace an existing RTK command that fails verification.
-
-The setup offers the official RTK Claude hook and Pi extension, the third-party [`pi-graft`](https://pi.dev/packages/pi-graft) Pi package, and (if Claude Code is installed) a **user-scoped** Trail MCP server. Review the prompts before accepting: global integration modifies files under your home directory / user settings. `pi-graft` is third-party extension code; review its source before installing if needed.
-
-Trail's richer hooks and agent instructions are project-local. In a repository, preview before applying them:
-
-```bash
-trail init --dry-run
-trail init --agents claude --dry-run  # select Claude Code explicitly
-```
-
-To generate this repo's local graph, run `trail build` from its root. The `pi-graft` package documents `trail init --agents agents` for adding Trail instructions to a project's `AGENTS.md`; this is intentionally not run by the global setup script.
+The scripts install RTK (Rust Token Killer) and the Trail CLI (`@trailhq/trail-code`) for the current user if missing, then **ask** before each global integration: RTK hook for Claude Code, RTK extension for Pi, the third-party `pi-graft` package, a user-scoped Trail MCP server. They never change this repository. Afterwards, in the repo: `trail build` for the code graph; `trail init --dry-run` to preview Trail's project-local wiring.
 
 ## MCP servers
 
-`.mcp.json` (Claude Code) and `.pi/mcp.json` (Pi) start the CAP, Fiori and UI5 MCP servers (Pi also Trail) via `npx`. Versions are **pinned**, not `@latest`, so a new release never runs unreviewed on a developer machine. To update: check the release notes, bump the version in both files, commit. The `ui5` entry uses `cmd /c` and therefore only starts on Windows.
+`.mcp.json` (Claude Code) and `.pi/mcp.json` (Pi) start the CAP, Fiori and UI5 MCP servers via `npx` (Pi also Trail). Versions are pinned so that no unreviewed release runs on developer machines; to update, bump the version in both files.
 
 ## Agent permissions
 
-`.claude/settings.json` is the project policy for Claude Code (`.pi/extensions/policy.ts` for Pi):
+**Claude Code** (`.claude/settings.json`):
 
-- **Allowed:** reading the repo, editing source/config files, `git add`, `git commit`, `git push`.
-- **Denied:** `.env*`, keys/certificates, `node_modules`, logs; editing agent config (`.claude/**`, `.mcp.json`, `.pi/**`, `.trail/**`) and `package-lock.json`; `git reset`/`git rebase`, `rm -rf`, `sudo`, `chmod`; `cf push`/`cf login`, `cds deploy`, `npm publish`.
+- **Allowed:** read the repo, edit source/config/docs, `git add`, `git commit`, `git push`.
+- **Denied:** `.env*`, keys and certificates, `node_modules`, logs; editing agent config (`.claude/`, `.mcp.json`, `.pi/`, `.trail/`) and `package-lock.json`; `git reset`, `git rebase`, `rm -rf`, `sudo`, `chmod`; `cf push`, `cf login`, `cds deploy`, `npm publish`.
 
-Because agents may push, the deployment branches must be protected — see [repository-setup.md](repository-setup.md). The `SessionStart` hook runs `.trail/hook.cjs`, which only loads Trail if it is installed (and checks ownership of `~/.trail/install.json`); it exits silently otherwise.
+**Pi** (`.pi/extensions/policy.ts`) is stricter on git: `git add`, `commit`, `push`, `merge`, `rebase`, `reset` and `clean` are blocked. It protects `.claude/settings.json`, the policy itself, `package-lock.json`, `.env*` and keys, and only allows the MCP servers `cap`, `ui5`, `fiori` and `trail`.
+
+Agent config is changed by humans only. Because agents may push, the deployment branches must be protected ([repository-setup.md](repository-setup.md)). The `SessionStart` hook runs `.trail/hook.cjs`, which hands over to Trail when it is installed and otherwise only shows the saved learnings.

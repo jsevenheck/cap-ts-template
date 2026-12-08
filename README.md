@@ -1,115 +1,47 @@
 # cap-template
 
-Template SAP CAP project — Fiori Elements + IAS/AMS (no XSUAA) on SAP BTP Cloud Foundry with SAP HANA Cloud (PostgreSQL as a prepared alternative — see [docs/postgresql.md](docs/postgresql.md)).
+Template for SAP CAP apps on SAP BTP Cloud Foundry: Fiori Elements UI, approuter with IAS login, AMS authorization (no XSUAA), SAP HANA Cloud in production (PostgreSQL as a prepared alternative), CI for GitHub Actions and GitLab CI.
 
-Use this repo as the starting point for a new CAP app. Replace the sample `items` entity, the `TemplateService` name, and the `cap-template-*` MTA/IAS service names with your own.
+## Start a new project from this template
 
-## Prerequisites
+1. Copy the template into a new GitHub or GitLab repository.
+2. Create and protect the `development`, `test` and `production` branches: [docs/repository-setup.md](docs/repository-setup.md).
+3. Rename the sample (`cap-template`, `TemplateService`, `items`): [docs/renaming-template.md](docs/renaming-template.md).
+4. Set up CI/CD and Cloud Foundry deployment: [docs/ci-cd.md](docs/ci-cd.md), [docs/deployment.md](docs/deployment.md).
 
-- Node.js v24 (see `.nvmrc`)
-- `@sap/cds-dk` globally: `npm install -g @sap/cds-dk`
-- For deploy: `cf` CLI + `mbt`
+## Local development
 
-## Local Development
-
-```bash
-npm ci
-cds watch
-```
-
-- CAP + Fiori at http://localhost:4004
-- Fiori app at http://localhost:4004/items/index.html
-- Landing page at http://localhost:4004/ (served by CAP in dev)
-
-> **Note for Windows devs:** Vitest's bundler uses native bindings under `@rolldown/binding-*`. There's a [known npm bug](https://github.com/npm/cli/issues/4828) that sometimes fails to install the Windows binding automatically, causing `Cannot find native binding` errors. If you hit this, run `npm install @rolldown/binding-win32-x64-msvc --no-save` (the `--no-save` flag is important — do **not** pin it to `package.json`, that would break `npm ci` on the Linux CI runner).
-
-Auth is mocked locally — two users defined in `.cdsrc.json`:
-
-| User           | Roles          |
-| -------------- | -------------- |
-| `admin`        | `Admin`        |
-| `templateUser` | `TemplateUser` |
-
-### Approuter (full flow incl. landing page)
-
-```bash
-npm run start:router
-```
-
-Runs the approuter at http://localhost:5000 with `authenticationMethod: none` (xs-app-local.json).
-
-## Testing & Linting
-
-```bash
-npm test              # integration tests via Vitest + @cap-js/cds-test
-npm run test:ci       # same tests plus a JUnit report at reports/junit.xml
-npm run lint          # ESLint on srv/ plus CDS models in db/ and app/
-npm run lint:ui5      # ui5lint on app/items/
-npm run typecheck     # TypeScript type-check (srv/ + test/)
-npm run lint:all      # ESLint + UI5 linter + typecheck + Prettier
-npm run audit         # npm audit --audit-level=high
-```
-
-## Agent tooling
-
-Optional RTK/Trail setup scripts, the pinned MCP servers and the agent permission policy: [docs/agent-tooling.md](docs/agent-tooling.md).
-
-## TypeScript scope
-
-The CAP backend under `srv/` and the integration tests under `test/` use TypeScript 6.0.3. The Fiori/UI5 app under `app/items/` intentionally remains JavaScript because it has a separate UI5 TypeScript/transpilation toolchain; the approuter also remains JavaScript.
-
-## Deployment
-
-See [CI/CD setup](docs/ci-cd.md) for GitHub Actions and GitLab. Both verify changes without BTP credentials. With deployment enabled, DEV/TEST deploy automatically from protected branches; PROD requires a manual release. For manual deployment and optional BTP Audit Log, see [the deployment guide](docs/deployment.md).
+Prerequisites: Node.js 24 (`.nvmrc`). For deployment: `cf` CLI with the MultiApps plugin and `mbt` ([deployment.md](docs/deployment.md#tools)).
 
 ```bash
 npm ci
-mbt build
-cf deploy mta_archives/cap-template_1.0.0.mtar -e mta-dev.mtaext   # DEV
-cf deploy mta_archives/cap-template_1.0.0.mtar -e mta-test.mtaext  # TEST
-cf deploy mta_archives/cap-template_1.0.0.mtar -e mta-prod.mtaext  # prod
+npx cds watch
 ```
 
-Before deploying, make sure a SAP HANA Cloud instance is available to the target space — the MTA creates only the HDI container, so the `mta-*.mtaext` files need no service names (only `database_id` if several HANA instances are visible). Using PostgreSQL instead: [docs/postgresql.md](docs/postgresql.md).
+| URL                                     | What                                |
+| --------------------------------------- | ----------------------------------- |
+| http://localhost:4004/items/index.html  | Fiori app                           |
+| http://localhost:4004/router/index.html | Landing page                        |
+| http://localhost:4004/                  | CAP index page (services, metadata) |
 
-## Renaming the template
+Login is mocked (`.cdsrc.json`), password empty:
 
-When using this as a starting point, rename in this order:
+| User           | Role           | Read / create / update | Delete |
+| -------------- | -------------- | ---------------------- | ------ |
+| `admin`        | `Admin`        | ✅                     | ✅     |
+| `templateUser` | `TemplateUser` | ✅                     | ❌     |
 
-1. `package.json` — `name`
-2. `mta.yaml`, `mta-*.mtaext` — `cap-template-*` module names and `cap-template-ias`
-3. `srv/TemplateService.cds`, `srv/handler/TemplateService.ts`, `srv/code/TemplateService.ts`, `srv/annotations/TemplateServiceAuth.cds` + service name `TemplateService`
-4. `ams/dcl/cap/basePolicies.dcl` — `TemplateUser` policy if needed
-5. `.cdsrc.json` — mocked user roles + policies
-6. `app/items/*` — rename folder + Fiori app namespace (`items` → your namespace) in `manifest.json`, `index.html`, `Component.js`, controller extension files
-7. `app/router/index.html` — title, tiles, dev role buttons
-8. `app/router/xs-app.json`, `xs-app-local.json` — route patterns
-9. `db/schema.cds` + `test/data/*.csv` (sample data, dev only) / `db/data/*.csv` (real initial data, also deployed) — your real entities
+The full approuter flow, local PostgreSQL, TypeScript and Windows notes: [docs/development.md](docs/development.md).
 
-Search for `template` / `Template` / `items` / `Items` across the repo to find anything missed.
+## Tests and checks
 
-## Authentication & Authorization
+```bash
+npm test             # integration tests (Vitest + @cap-js/cds-test)
+npm run test:ci      # plus JUnit report in reports/junit.xml
+npm run lint:all     # ESLint, UI5 linter, typecheck, Prettier — the CI gate
+npm run audit        # npm audit --audit-level=high
+```
 
-- **IAS** handles login via OAuth2/OIDC + X.509 mTLS between services
-- **AMS** handles role-based authorization via DCL policies in `ams/dcl/cap/`
-- No XSUAA — do not add `xs-security.json`
+## Documentation
 
-| Action | TemplateUser | Admin |
-| ------ | ------------ | ----- |
-| Read   | ✅           | ✅    |
-| Create | ✅           | ✅    |
-| Update | ✅           | ✅    |
-| Delete | ❌           | ✅    |
-
-UI buttons (Create/Delete) are shown/hidden dynamically via the `UIPermissions` singleton.
-
-## Stack
-
-| Layer    | Tech                                     |
-| -------- | ---------------------------------------- |
-| Backend  | `@sap/cds` v10, Node.js v24, Express v5  |
-| Database | SAP HANA Cloud (prod), SQLite (dev)      |
-| Frontend | SAP Fiori Elements via `cds-plugin-ui5`  |
-| Gateway  | `@sap/approuter`                         |
-| Auth     | SAP IAS + AMS                            |
-| Audit    | Console (dev/test); BTP Audit Log opt-in |
+All guides: [docs/README.md](docs/README.md). Instructions for coding agents: [AGENTS.md](AGENTS.md).

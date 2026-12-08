@@ -29,7 +29,7 @@ Deploy jobs to the same target are serialized. GitHub and GitLab share the CF CL
 
 A fresh fork needs **no BTP credentials** to validate a change. Merge request pipelines and pipelines on the default or deployment branches run `lint:all`, Vitest with a GitLab JUnit report, and `mbt build` on Node 24. The npm download cache is keyed by `package-lock.json`; dependencies are installed with `npm ci`. The default branch also reports npm security advisories (non-blocking).
 
-The `test` job runs `npm run test:ci` and declares `reports/junit.xml` as a GitLab JUnit report. The job uploads the report even when tests fail, provided Vitest wrote the file. See [running tests locally](testing.md#running-tests-and-generating-a-junit-report).
+The `test` job runs `npm run test:ci` and declares `reports/junit.xml` as a GitLab JUnit report. The job uploads the report even when tests fail, provided Vitest wrote the file. See [running tests locally](testing.md).
 
 ## Enable deployment
 

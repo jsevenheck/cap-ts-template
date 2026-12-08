@@ -3,59 +3,39 @@
 ## Runtime
 
 ```
-Browser → [Approuter app/router/] → [CAP srv/ :4004] → [SAP HANA Cloud (HDI container)]
-                 IAS OAuth2                 IAS X.509 mTLS
+Browser → approuter (app/router, IAS login) → CAP (srv, :4004) → SAP HANA Cloud (HDI container)
+                                  └─ mTLS via the .cert. route, IAS X.509 ─┘
 
-MTA deploy-time tasks (no-start):
-  cap-template-ams-policies-deployer → IAS (DCL policies)   [path: ams/]
-  cap-template-db-deployer           → HDI container (gen/db)   [PostgreSQL alternative: docs/postgresql.md]
+Deploy-time tasks (no-start):
+  cap-template-ams-policies-deployer → AMS policies (ams/)
+  cap-template-db-deployer           → HDI container (gen/db)    [PostgreSQL: postgresql.md]
 ```
 
-## File Structure
+The Fiori app is served as static content by the approuter (`mta.yaml` copies `app/items/webapp` to `app/router/webapp/items` at build time).
+
+## File structure
 
 ```
-_i18n/                       # CAP model labels and validation messages (English fallback + German)
-db/
-  schema.cds                  # Entity: "items" (no namespace → table "items" / HANA "ITEMS")
-  undeploy.json               # HDI undeploy allow-list (never list .hdbtable)
-srv/
-  TemplateService.cds         # Service definition + UIPermissions singleton — no auth here
-  annotation.cds               # Annotations registry — imports everything under annotations/
-  annotations/
-    TemplateServiceAuth.cds    # Auth annotations (@requires, @restrict) — separate file
-  handler/
-    TemplateService.ts         # cds.ApplicationService subclass — registers all handlers in init()
-  code/
-    TemplateService.ts         # validateItems, readUIPermissions, readUserContext (business logic)
-app/
-  items/
-    annotations.cds           # ALL Fiori UI annotations — never in srv/
-    webapp/
-      manifest.json           # Routing, model config, initialLoad, navigation
-      Component.js            # extends sap/fe/core/AppComponent
-      index.html              # UI5 bootstrap (CDN: sapui5.hana.ondemand.com/1.148.8)
-      ext/controller/         # FPM action handlers (plain UI5 .js, NOT .controller.js)
-    ui5.yaml                  # specVersion 4.0 with server.customMiddleware
-    package.json              # Required for npm workspace (name: "items")
-  router/
-    index.html                # Custom landing page (Vanilla HTML, role-based tile visibility)
-    xs-app.json                # Production routing (IAS auth, welcomeFile: /index.html)
-    xs-app-local.json          # Local routing (no auth, welcomeFile: /index.html)
-    start.js                   # Toggles between configs via --local flag
-ams/
-  dcl/
-    schema.dcl                # AMS schema (must be at root of dcl/, NOT inside cap/)
-    cap/
-      basePolicies.dcl        # Role definitions: Admin, TemplateUser
-docs/                          # Task-specific guides — see docs/README.md
-test/
-  template.test.ts            # Integration tests (Vitest + @cap-js/cds-test)
-vitest.config.js             # Vitest config — fileParallelism:false + isolate:false (= Jest --runInBand)
-eslint.config.mjs             # ESLint flat config — @sap/cds + TypeScript recommended rules + eslint-config-prettier
-.prettierrc.json               # Prettier config: 2-space, single quotes, semi, trailing commas, LF
-.prettierignore                # Prettier exclude: gen/, node_modules/, app/router/webapp/, mta_archives/, ams/.dcn/, .pi/, .claude/
-.github/workflows/ci.yml      # GitHub Actions: checks + JUnit and MTAR artifacts, opt-in CF deploy
-.gitlab-ci.yml                # GitLab CI: lint/typecheck, tests + JUnit, dependency audit, MTAR build, opt-in CF deploy
+_i18n/                         CAP labels and messages (English fallback + German)
+db/schema.cds                  entity items (no namespace → table ITEMS)
+db/undeploy.json               HDI undeploy allow-list (never *.hdbtable)
+srv/TemplateService.cds        service definition, UIPermissions singleton — no auth
+srv/annotation.cds             imports everything in srv/annotations/
+srv/annotations/TemplateServiceAuth.cds   @requires / @restrict
+srv/handler/TemplateService.ts handler registration in init()
+srv/code/TemplateService.ts    handler logic
+app/items/                     Fiori Elements app (annotations.cds = all UI annotations)
+app/items/webapp/ext/controller/   FPM actions (.js) and a controller extension (.controller.js)
+app/router/                    approuter: xs-app.json (prod), xs-app-local.json (local), start.js,
+                               index.html + launcher.js (landing page), logout.html
+ams/dcl/                       schema.dcl (root) + cap/basePolicies.dcl
+test/                          Vitest integration tests, test/data/ sample CSVs
+mta.yaml, mta-*.mtaext         MTA descriptor + DEV/TEST/PROD extensions
+.github/workflows/ci.yml       GitHub Actions; .github/rulesets/ branch ruleset
+.gitlab-ci.yml                 GitLab CI
+scripts/ci/                    CF CLI install + deploy (both CI providers)
+scripts/repo/                  one-time GitHub/GitLab repository setup
+.cdsrc.json                    CDS profiles: db, auth, audit log
 ```
 
 ## Layering (adesso BTP Development Guidelines, Level 2)
