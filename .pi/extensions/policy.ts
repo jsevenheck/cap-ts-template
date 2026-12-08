@@ -40,6 +40,9 @@ function parseMcpToolName(toolName: string): { server: string; tool: string } | 
 // Lesen grundsätzlich verboten: sensible Credentials & interne Metadaten
 const READ_DENY = [
   /(?:^|\/)\.env(\.[^/]*)?$/,   // .env* (außer .env.example)
+  /(?:^|\/)default-env\.json$/,        // lokale Service-Credentials (VCAP_SERVICES, Destinations)
+  /(?:^|\/)default-services\.json$/,
+  /(?:^|\/)\.cdsrc-private\.json$/,     // cds bind-Metadaten
   /(?:^|\/)\.git\//,
   /(?:^|\/)node_modules\//,
   /\.pem$/,
