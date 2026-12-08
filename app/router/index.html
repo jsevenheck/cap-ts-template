@@ -63,6 +63,11 @@
         margin-left: auto;
         align-self: flex-start;
         color: var(--accent);
+        background: none;
+        border: none;
+        font: inherit;
+        cursor: pointer;
+        text-decoration: underline;
       }
 
       .title {
@@ -207,7 +212,7 @@
             <h1 class="title">CAP Template</h1>
             <p class="subtitle">Central entry point — replace title and tiles for your app</p>
           </div>
-          <a id="logout" class="logout" href="/do/logout" hidden>Sign out</a>
+          <button id="logout" class="logout" type="button" hidden>Sign out</button>
         </div>
 
         <p id="status" class="status">Loading user context...</p>

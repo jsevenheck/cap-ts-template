@@ -57,7 +57,7 @@ build:
   dependencies: []
   before_script:
     - apt-get update -qq && apt-get install -y --no-install-recommends default-jre-headless make
-    - npm install --global mbt@1.2.53
+    - bash scripts/ci/install-mbt.sh
   script:
     # mta.yaml installs the lockfile and runs cds build --production.
     - mbt build --mtar archive.mtar

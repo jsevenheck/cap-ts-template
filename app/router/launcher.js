@@ -114,6 +114,27 @@ async function boot() {
   }
 }
 
-if (!isLocalHost) document.getElementById('logout').hidden = false;
+// POST + CSRF token as recommended by the approuter docs (logoutMethod: POST in xs-app.json).
+async function logout() {
+  const tokenResponse = await fetch('/do/logout', { headers: { 'X-CSRF-Token': 'fetch' } });
+  const response = await fetch('/do/logout', {
+    method: 'POST',
+    headers: { 'X-CSRF-Token': tokenResponse.headers.get('X-CSRF-Token') },
+  });
+  if (!response.ok) throw new Error(`Logout failed (${response.status})`);
+  window.location.href = await response.text();
+}
+
+if (!isLocalHost) {
+  const button = document.getElementById('logout');
+  button.hidden = false;
+  button.addEventListener('click', () =>
+    logout().catch((error) => {
+      setStatus('Sign-out failed — please close the browser to end the session.');
+      document.getElementById('status').style.display = '';
+      console.error(error);
+    }),
+  );
+}
 
 boot();

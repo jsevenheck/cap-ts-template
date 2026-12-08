@@ -4,7 +4,9 @@
   "sessionTimeout": 15,
   "logout": {
     "logoutEndpoint": "/do/logout",
-    "logoutPage": "/logout.html"
+    "logoutPage": "/logout.html",
+    "logoutMethod": "POST",
+    "csrfProtection": true
   },
   "responseHeaders": [
     {

@@ -45,4 +45,5 @@ Things that cost us time on this stack — one line each, details in the linked 
 ## CI / repository
 
 - CI and repo setup exist for GitHub **and** GitLab — change both. Branch names `development`/`test`/`production` are hard-wired. [repository-setup.md](repository-setup.md)
+- Changed `app/router/package.json` or `ams/package.json`? Regenerate its committed lockfile. [security.md](security.md#dependencies)
 - Never downgrade dependencies or run `npm audit fix --force`. [security.md](security.md#dependencies)

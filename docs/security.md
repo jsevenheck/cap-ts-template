@@ -10,27 +10,29 @@ Why the security-relevant configuration looks the way it does. Change these only
 
 ## Approuter
 
-- **Sign-out** via `/do/logout` (link on the landing page, hidden locally), redirect to `/logout.html` (the only route without authentication). Session timeout: 15 minutes.
+- **Sign-out** via `POST /do/logout` with CSRF token (`logoutMethod: POST`, as the approuter docs recommend — a GET logout can be triggered by any foreign page). The landing page button (`launcher.js`, hidden locally) fetches the token, posts, and follows the returned IAS logout URL; IAS redirects to `/logout.html` (the only route without authentication). Session timeout: 15 minutes.
 - **Headers**: HSTS, `X-Content-Type-Options`, `Referrer-Policy` and a CSP **without `'unsafe-inline'` in `script-src`**. Keep scripts in files (e.g. `launcher.js`) and add a `localDir` route for each, never inline `<script>`. `style-src` keeps `'unsafe-inline'` because UI5 needs it for some controls.
 - `csrfProtection: true` on all backend routes.
 
 ## Dependencies
 
 - **`ws` override** in `package.json` and `app/router/package.json`: `@sap/approuter` 23.5.0 pins a vulnerable `ws` (GHSA-37g9-w4hg-h9qr). The router copy matters because CF stages `app/router` standalone. Remove both overrides once an approuter release ships `ws >= 8.22.3`.
-- **`tar` advisories (accepted)**: `tar` is an optional peer of `@sap/cds` (`^7.5.6`); fixes exist only in `tar` 8. It is only used for MTX extensibility, which this template does not use. Do not force `tar` 8; update when `@sap/cds` allows it.
+- **`tar` advisories (accepted)**: `tar` is an optional peer of `@sap/cds` (`^7.5.6`); fixes exist only in `tar` 8. It is installed in the deployed backend (`npm ci` installs optional peers) but only used for MTX extensibility, which this template does not use. Do not force `tar` 8; update when `@sap/cds` allows it.
+- **Lockfiles for every deployed module:** `gen/srv` and `gen/db` get theirs from `cds build`; `app/router/package-lock.json` and `ams/package-lock.json` are committed because those modules are installed by the CF buildpack at staging. After changing `app/router/package.json`, regenerate its lockfile outside the workspace (copy `package.json` to an empty folder, `npm install --package-lock-only`, copy the lockfile back); for `ams/`: `npm install --package-lock-only --prefix ams`.
 - **Never downgrade** to silence an advisory; no `npm audit fix --force`.
 
 ## Supply chain
 
 Pinned on purpose — update version and checksum/digest together:
 
-| What                         | Where                                                              |
-| ---------------------------- | ------------------------------------------------------------------ |
-| GitHub Actions (commit SHA)  | `.github/workflows/ci.yml`                                         |
-| GitLab CI images (digest)    | `.gitlab-ci.yml`                                                   |
-| MBT                          | both CI files                                                      |
-| CF MultiApps plugin + sha256 | `scripts/ci/install-cf.sh`                                         |
-| MCP servers                  | `.mcp.json`, `.pi/mcp.json` ([agent-tooling.md](agent-tooling.md)) |
+| What                           | Where                                                              |
+| ------------------------------ | ------------------------------------------------------------------ |
+| GitHub Actions (commit SHA)    | `.github/workflows/ci.yml`                                         |
+| GitLab CI images (digest)      | `.gitlab-ci.yml`                                                   |
+| MBT binary + sha256            | `scripts/ci/install-mbt.sh` (both CI files call it)                |
+| CF CLI (`cf8-cli` apt version) | `scripts/ci/install-cf.sh`                                         |
+| CF MultiApps plugin + sha256   | `scripts/ci/install-cf.sh`                                         |
+| MCP servers                    | `.mcp.json`, `.pi/mcp.json` ([agent-tooling.md](agent-tooling.md)) |
 
 ## Repository
 

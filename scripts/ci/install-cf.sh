@@ -8,7 +8,8 @@ curl -fsSL https://packages.cloudfoundry.org/debian/cli.cloudfoundry.org.key -o 
 gpg --batch --yes --dearmor -o /usr/share/keyrings/cf-cli.gpg /tmp/cf.key
 echo 'deb [signed-by=/usr/share/keyrings/cf-cli.gpg] https://packages.cloudfoundry.org/debian stable main' > /etc/apt/sources.list.d/cf-cli.list
 apt-get update -qq
-apt-get install -y --no-install-recommends cf8-cli
+# Pinned for reproducible deploys; update deliberately (versions: apt-cache madison cf8-cli).
+apt-get install -y --no-install-recommends cf8-cli=8.19.0
 # Pinned + checksum-verified instead of "latest from CF-Community" (supply chain).
 # To upgrade: take version and URL from https://plugins.cloudfoundry.org/list and update the sha256.
 MULTIAPPS_VERSION=3.12.0

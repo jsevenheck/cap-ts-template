@@ -50,7 +50,7 @@ jobs:
           retention-days: 7
       - name: Build MTA
         run: |
-          npm install --global mbt@1.2.53
+          sudo bash scripts/ci/install-mbt.sh
           mbt build --mtar archive.mtar
       - name: Upload MTA
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
