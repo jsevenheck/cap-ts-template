@@ -20,10 +20,8 @@
     },
     "ui5": {
       "type": "stdio",
-      "command": "cmd",
+      "command": "npx",
       "args": [
-        "/c",
-        "npx",
         "-y",
         "@ui5/mcp-server@0.3.3"
       ]

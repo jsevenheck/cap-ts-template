@@ -54,8 +54,10 @@ const READ_DENY = [
 // Schreiben grundsätzlich verboten: kritische Konfigurationsdateien & Credentials
 const WRITE_DENY = [
   /(?:^|\/)\.env(\.[^/]*)?$/,                  // .env* (außer .env.example → siehe WRITE_ALLOW_OVERRIDE)
-  /(?:^|\/)\.claude\/settings\.json$/,          // eigene Agent-Settings
-  /(?:^|\/)\.pi\/extensions\/policy\.ts$/,      // diese Policy selbst schützen
+  /(?:^|\/)\.claude\//,                         // Agent-Konfiguration nur durch Menschen
+  /(?:^|\/)\.pi\//,                             // inkl. dieser Policy und .pi/mcp.json
+  /(?:^|\/)\.trail\//,
+  /(?:^|\/)\.mcp\.json$/,
   /(?:^|\/)package-lock\.json$/,
   /\.pem$/,
   /\.key$/,
@@ -120,9 +122,6 @@ const WRITE_DENY_TYPES = [
 // Hart verboten — unabhängig vom Rest
 const BASH_DENY = [
   // Destruktive Git-Operationen
-  /^git\s+add\b/,
-  /^git\s+commit\b/,
-  /^git\s+push\b/,
   /^git\s+merge\b/,
   /^git\s+rebase\b/,
   /^git\s+reset\b/,
@@ -228,6 +227,7 @@ const BASH_ALLOW = [
   /^git\s+show\b/,
   /^git\s+branch\b/,
   /^git\s+stash\s+(list|show)\b/,
+  /^git\s+(add|commit|push)\b/,   // wie .claude/settings.json: Agenten dürfen committen & pushen
 
   // Docker (nur bauen & inspizieren, kein Push)
   /^docker\s+build\b/,
