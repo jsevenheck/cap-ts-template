@@ -223,14 +223,6 @@ cf deploy mta_archives/cap-template_<previous-version>.mtar -e mta-dev.mtaext
 
 Redeploying an MTAR does not restore database contents. Review schema compatibility and your backup/restore plan before rolling back.
 
-## Security Decisions
-
-- **IAS redirect URIs** are exact (no `*` prefix, no localhost) because the app is single-tenant; a `*` prefix would also match foreign routes on the shared CF domain. Local development runs without IAS (`xs-app-local.json`). `xsuaa-cross-consumption` is `false` because there are no XSUAA consumers.
-- **Approuter**: sign-out via `/do/logout` (landing page link), redirect to `/logout.html`; session timeout 15 min; HSTS set; CSP without `'unsafe-inline'` in `script-src`, so keep scripts in files (`launcher.js`), never inline.
-- **`ws` override** in `package.json` and `app/router/package.json`: `@sap/approuter` 23.5.0 pins a vulnerable `ws`. Remove both overrides once an approuter release ships `ws >= 8.22.3`.
-- **`tar` advisories (accepted)**: `tar` is an optional peer of `@sap/cds` (`^7.5.6`); fixes exist only in `tar` 8. It is only used for MTX extensibility, which this template does not use. Do not force `tar` 8; update when `@sap/cds` allows it.
-- **Audit Log in production is off** because the template stores no personal data. Annotate `@PersonalData` and enable the section below as soon as it does.
-
 ## Optional BTP Audit Log
 
 No Audit Log entitlement, instance or binding is needed by default. Development and tests use the console; hybrid and production disable the audit service. The console is not a production audit sink.
@@ -276,68 +268,6 @@ local use instead.
 | -------------------------------------------------- | ----------- | ------------------------- |
 | `cap-template-db` (created by MTA, service `hana`) | hdi-shared  | CAP backend, HDI deployer |
 | `cap-template-ias`                                 | application | All modules (mTLS X.509)  |
-
----
-
-## IAS X.509 Client Certificates ("Client Authentication")
-
-In the IAS admin cockpit under **Applications → cap-template → Client Authentication** you will see three X.509 certificates with a validity of ~30 days each. This is expected and normal.
-
-### What are these certificates?
-
-Each `cf deploy` triggers CF to generate a fresh X.509 client certificate for every module that is bound to the IAS service instance with `credential-type: X509_GENERATED` in `mta.yaml`. There are exactly three bindings, one per module:
-
-| Certificate (app-identifier) | Module                               |
-| ---------------------------- | ------------------------------------ |
-| `srv`                        | `cap-template-srv` (CAP backend)     |
-| `approuter`                  | `cap-template` (Approuter)           |
-| `ams-policy-deployer`        | `cap-template-ams-policies-deployer` |
-
-These certificates are used for **mTLS** (mutual TLS): the modules authenticate themselves against IAS when requesting OAuth2 tokens via the `cert.*` domain route (e.g. `...-srv.cert.cfapps.eu10.hana.ondemand.com`). Without a valid certificate the token request fails with HTTP 401.
-
-### Why 30 days?
-
-30 days is the default validity for `X509_GENERATED` certificates in the IAS service broker on SAP BTP Cloud Foundry. This is set by the platform — there is no supported parameter in `mta.yaml` to override it for IAS.
-
-> **Note on `validity` / `validity-type` parameters:** These parameters are documented for the **XSUAA** service (SAP Authorization and Trust Management Service, max 30 days). They are **not** documented for the IAS `identity` service and should not be added to the IAS binding config in `mta.yaml`.
-
-### Is an expiring certificate a problem?
-
-**No, under normal deployment cadence.** Every `cf deploy` renews all three certificates automatically — no manual action needed. The 30-day window is a comfortable buffer between deployments.
-
-**It becomes a problem only if the app is restarted (crash, platform maintenance, manual `cf restage`) more than 30 days after the last deploy** and the old certificates are no longer valid. In that case the app boots with expired credentials and all IAS token requests fail (HTTP 401 or 403).
-
-### What to do if certificates are about to expire
-
-Simply redeploy:
-
-```bash
-mbt build
-VERSION=$(node -p "require('./package.json').version")
-cf deploy "mta_archives/cap-template_${VERSION}.mtar" -e mta-dev.mtaext
-```
-
-The deploy renews all three certificates and the app restarts with fresh credentials.
-
-### Alternative: X509_PROVIDED (self-managed certificates)
-
-If longer certificate lifetimes are required (e.g. > 1 year), the alternative is `credential-type: X509_PROVIDED` — you manage and upload the certificate yourself. This avoids the 30-day rotation but introduces operational overhead (manual renewal, private key storage). Not recommended unless there is a concrete compliance requirement.
-
----
-
-## HTML5 Application Repository — deliberately NOT used
-
-This template serves Fiori app content statically from the approuter (see above) instead of via the **HTML5 Application Repository** (`html5-apps-repo` service + `cds add html5-repo`). That's a deliberate choice, not an oversight:
-
-HTML5 Application Repository's real value shows up in two scenarios — (1) a **content consumer** like SAP Fiori Launchpad / SAP Build Work Zone / Portal service that needs a central content registry to pull app tiles from multiple sources, or (2) **multitenant SaaS**, where app content is deployed once and reused across many tenants. This template has neither: it uses a hand-built vanilla-HTML landing page (`app/router/index.html`), not a Launchpad/Work Zone site, and it's single-tenant. Without one of those two drivers, html5-repo only buys "content deploy decoupled from approuter deploy" — not worth the added infrastructure (two more service instances — `app-host` + `app-runtime` — a second MTA deploy module, a `ui5-task-zipper` build step, and a per-app bundled `xs-app.json`).
-
-**If you later add SAP Build Work Zone / Fiori Launchpad, or go multitenant, here's how to bring it back:**
-
-1. Run `cds add html5-repo`. It correctly scaffolds: the `type: html5` build module (`ui5 build preload --clean-dest` + `ui5-task-zipper`), the `com.sap.application.content` app-deployer module, the `html5-apps-repo` resources (`app-host` + `app-runtime` plans), `parameters.deploy_mode: html5-repo`, and a `cds.requires.html5-repo` entry in `package.json`.
-2. **It will NOT touch `app/router/xs-app.json`** if it already has custom routes (like this template's landing-page route) — it silently generates a _fresh_ `xs-app.json` at `app/<ui5-app>/xs-app.json` instead (which also gets bundled into the app zip via `ui5-task-zipper`'s `additionalFiles`). You have to manually replace the `localDir: webapp/items` route in `app/router/xs-app.json` with `service: html5-apps-repo-rt` yourself — diff the file after running the command.
-3. Remove the now-redundant `before-all` copy step in `mta.yaml` (`cpSync('app/items/webapp', 'app/router/webapp/items', ...)`) — the html5 module builds and zips the app itself.
-4. Leave `xs-app-local.json` untouched — local approuter testing keeps proxying everything to `cds watch` at `:4004` regardless; html5-repo is production-only.
-5. MTA module IDs of `type: html5`/`com.sap.application.content` must be alphanumeric — `cds add` derives e.g. `captemplateitems` from `cap-template` + `items` with hyphens stripped.
 
 ---
 

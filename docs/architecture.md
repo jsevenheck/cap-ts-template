@@ -84,3 +84,19 @@ this.after('CREATE', 'Items', (data, req) => {
 ```
 
 `succeeded`/`failed`/`done` fire after commit/rollback and can no longer reject the request — use `req.before('commit', ...)` instead if the handler needs to veto.
+
+## HTML5 Application Repository — deliberately NOT used
+
+This template serves Fiori app content statically from the approuter (see above) instead of via the **HTML5 Application Repository** (`html5-apps-repo` service + `cds add html5-repo`). That's a deliberate choice, not an oversight:
+
+HTML5 Application Repository's real value shows up in two scenarios — (1) a **content consumer** like SAP Fiori Launchpad / SAP Build Work Zone / Portal service that needs a central content registry to pull app tiles from multiple sources, or (2) **multitenant SaaS**, where app content is deployed once and reused across many tenants. This template has neither: it uses a hand-built vanilla-HTML landing page (`app/router/index.html`), not a Launchpad/Work Zone site, and it's single-tenant. Without one of those two drivers, html5-repo only buys "content deploy decoupled from approuter deploy" — not worth the added infrastructure (two more service instances — `app-host` + `app-runtime` — a second MTA deploy module, a `ui5-task-zipper` build step, and a per-app bundled `xs-app.json`).
+
+**If you later add SAP Build Work Zone / Fiori Launchpad, or go multitenant, here's how to bring it back:**
+
+1. Run `cds add html5-repo`. It correctly scaffolds: the `type: html5` build module (`ui5 build preload --clean-dest` + `ui5-task-zipper`), the `com.sap.application.content` app-deployer module, the `html5-apps-repo` resources (`app-host` + `app-runtime` plans), `parameters.deploy_mode: html5-repo`, and a `cds.requires.html5-repo` entry in `package.json`.
+2. **It will NOT touch `app/router/xs-app.json`** if it already has custom routes (like this template's landing-page route) — it silently generates a _fresh_ `xs-app.json` at `app/<ui5-app>/xs-app.json` instead (which also gets bundled into the app zip via `ui5-task-zipper`'s `additionalFiles`). You have to manually replace the `localDir: webapp/items` route in `app/router/xs-app.json` with `service: html5-apps-repo-rt` yourself — diff the file after running the command.
+3. Remove the now-redundant `before-all` copy step in `mta.yaml` (`cpSync('app/items/webapp', 'app/router/webapp/items', ...)`) — the html5 module builds and zips the app itself.
+4. Leave `xs-app-local.json` untouched — local approuter testing keeps proxying everything to `cds watch` at `:4004` regardless; html5-repo is production-only.
+5. MTA module IDs of `type: html5`/`com.sap.application.content` must be alphanumeric — `cds add` derives e.g. `captemplateitems` from `cap-template` + `items` with hyphens stripped.
+
+---

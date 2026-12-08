@@ -10,7 +10,7 @@ In the Actions run, download **junit** for `reports/junit.xml` (also uploaded fo
 
 Deploys are disabled in a fresh fork. PRs run verification only and never select an environment or receive CF credentials.
 
-1. Prepare the CF spaces as described in [deployment.md](deployment.md). Protect the `development`, `test` and `production` branches using branch protections or rulesets.
+1. Prepare the CF spaces as described in [deployment.md](deployment.md). Create and protect the `development`, `test` and `production` branches with `scripts/repo/setup-github.sh` — see [repository-setup.md](repository-setup.md).
 2. In **Settings → Environments**, create [GitHub Environments](https://docs.github.com/en/actions/concepts/workflows-and-actions/deployment-environments) with exactly the names below. Restrict each to the matching branch. For `production`, also configure required reviewers if your plan supports them and you need an independent approver.
 3. In **each environment**, set variables `CF_API`, `CF_ORIGIN`, `CF_ORG` and `CF_SPACE`, and secrets `CF_USER` and `CF_PASSWORD`. Use a least-privileged non-interactive CF account per target. There is no default API endpoint. Unlike GitLab's suffixed org/space variables, GitHub uses the same keys with different environment values.
 4. Only when ready, set the **repository Actions variable** `CF_DEPLOY_ENABLED=true` under **Settings → Secrets and variables → Actions → Variables**. Do not put this switch in an environment: the job guard runs before the environment is selected. Unset it to return to CI only. If you mirror the repo, enable deployment on **one** CI provider per target to avoid concurrent cross-provider deploys.
@@ -34,7 +34,7 @@ The `test` job runs `npm run test:ci` and declares `reports/junit.xml` as a GitL
 ## Enable deployment
 
 1. Prepare the CF spaces, HANA Cloud mapping and IAS entitlements as described in [deployment.md](deployment.md). Use separate spaces for the three targets and check their `.mtaext` files. No Audit Log instance is required by default.
-2. Protect the `development`, `test` and `production` branches. Restrict who can merge into them and who may deploy to the GitLab `production` environment (protected environments where available).
+2. Create and protect the `development`, `test` and `production` branches with `scripts/repo/setup-gitlab.sh` — see [repository-setup.md](repository-setup.md). Restrict who can merge into them and who may deploy to the GitLab `production` environment (protected environments where available).
 3. Set the following project/group variables in **Settings → CI/CD → Variables**, not in the repository. Protect them; mask credentials and disable variable expansion on passwords. Prefer an environment-scoped technical account for each target, with only the permissions needed in that space. The account and IdP must support non-interactive `cf auth`.
 
 | Variable                       | Purpose                                                                                                                           |
@@ -57,6 +57,6 @@ The `test` job runs `npm run test:ci` and declares `reports/junit.xml` as a GitL
 
 MRs, tags and scheduled pipelines never deploy. Each branch pipeline produces its **own** `mta_archives/archive.mtar`; its deploy job downloads that exact artifact, without rebuilding. This is branch-based deployment, not cross-pipeline promotion of one binary. Approve PROD within the artifact retention period (one week), or build again. Concurrent deployments to the same environment are serialized.
 
-Deploy jobs use CF CLI v8, the MultiApps plugin and normal TLS verification. The Linux runner needs outbound access to npm, Debian package repositories, the MBT/CF tool downloads, the CF plugin repository and the target endpoint. If direct internet access is disallowed, use approved internal runner images with these tools preinstalled.
+Deploy jobs use CF CLI v8, the MultiApps plugin and normal TLS verification. The Linux runner needs outbound access to npm, Debian package repositories, the MBT/CF tool downloads, GitHub release downloads (pinned MultiApps plugin, verified by sha256) and the target endpoint. If direct internet access is disallowed, use approved internal runner images with these tools preinstalled.
 
 After the first deploy, [assign AMS policies and verify deployment](deployment.md#post-deployment-assign-ams-policies-to-users). Check `/health` on the backend, then sign in through the approuter as an assigned user and open the Items list. A green health check alone does not verify IAS, AMS or HANA access.

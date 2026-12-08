@@ -121,3 +121,49 @@ annotate service.Items with @(
   UI.DeleteHidden: { $edmJson: { $Not: { $Path: '/TemplateService.EntityContainer/UIPermissions/canDelete' } } }
 );
 ```
+
+## IAS X.509 Client Certificates ("Client Authentication")
+
+In the IAS admin cockpit under **Applications → cap-template → Client Authentication** you will see three X.509 certificates with a validity of ~30 days each. This is expected and normal.
+
+### What are these certificates?
+
+Each `cf deploy` triggers CF to generate a fresh X.509 client certificate for every module that is bound to the IAS service instance with `credential-type: X509_GENERATED` in `mta.yaml`. There are exactly three bindings, one per module:
+
+| Certificate (app-identifier) | Module                               |
+| ---------------------------- | ------------------------------------ |
+| `srv`                        | `cap-template-srv` (CAP backend)     |
+| `approuter`                  | `cap-template` (Approuter)           |
+| `ams-policy-deployer`        | `cap-template-ams-policies-deployer` |
+
+These certificates are used for **mTLS** (mutual TLS): the modules authenticate themselves against IAS when requesting OAuth2 tokens via the `cert.*` domain route (e.g. `...-srv.cert.cfapps.eu10.hana.ondemand.com`). Without a valid certificate the token request fails with HTTP 401.
+
+### Why 30 days?
+
+30 days is the default validity for `X509_GENERATED` certificates in the IAS service broker on SAP BTP Cloud Foundry. This is set by the platform — there is no supported parameter in `mta.yaml` to override it for IAS.
+
+> **Note on `validity` / `validity-type` parameters:** These parameters are documented for the **XSUAA** service (SAP Authorization and Trust Management Service, max 30 days). They are **not** documented for the IAS `identity` service and should not be added to the IAS binding config in `mta.yaml`.
+
+### Is an expiring certificate a problem?
+
+**No, under normal deployment cadence.** Every `cf deploy` renews all three certificates automatically — no manual action needed. The 30-day window is a comfortable buffer between deployments.
+
+**It becomes a problem only if the app is restarted (crash, platform maintenance, manual `cf restage`) more than 30 days after the last deploy** and the old certificates are no longer valid. In that case the app boots with expired credentials and all IAS token requests fail (HTTP 401 or 403).
+
+### What to do if certificates are about to expire
+
+Simply redeploy:
+
+```bash
+mbt build
+VERSION=$(node -p "require('./package.json').version")
+cf deploy "mta_archives/cap-template_${VERSION}.mtar" -e mta-dev.mtaext
+```
+
+The deploy renews all three certificates and the app restarts with fresh credentials.
+
+### Alternative: X509_PROVIDED (self-managed certificates)
+
+If longer certificate lifetimes are required (e.g. > 1 year), the alternative is `credential-type: X509_PROVIDED` — you manage and upload the certificate yourself. This avoids the 30-day rotation but introduces operational overhead (manual renewal, private key storage). Not recommended unless there is a concrete compliance requirement.
+
+---

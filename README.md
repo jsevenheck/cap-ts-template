@@ -50,32 +50,9 @@ npm run lint:all      # ESLint + UI5 linter + typecheck + Prettier
 npm run audit         # npm audit --audit-level=high
 ```
 
-## Agent tooling (RTK + Trail)
+## Agent tooling
 
-Optional helper scripts install the RTK (Rust Token Killer) and Trail CLIs for the current user and offer global integrations with Claude Code and Pi. They skip installed tools and ask before changing agent configuration. They do **not** run project-local `trail init` or `trail build`.
-
-```powershell
-# Windows PowerShell — from this repository
-.\scripts\setup-agent-tools.ps1
-```
-
-```bash
-# macOS — from this repository
-bash scripts/setup-agent-tools.sh
-```
-
-On Windows, RTK is fetched from the official `rtk-ai/rtk` GitHub release into `~/.local/bin`; that directory is added to the current user's PATH without replacing existing entries. On macOS, the script uses Homebrew if available, otherwise RTK's official installer. Trail is installed with `npm install --global @trailhq/trail-code` (formerly `@nanonets/graft`) if missing. Both scripts verify RTK with `rtk gain` before offering integrations; they do not replace an existing RTK command that fails verification.
-
-The setup offers the official RTK Claude hook and Pi extension, the third-party [`pi-graft`](https://pi.dev/packages/pi-graft) Pi package, and (if Claude Code is installed) a **user-scoped** Trail MCP server. Review the prompts before accepting: global integration modifies files under your home directory / user settings. `pi-graft` is third-party extension code; review its source before installing if needed.
-
-Trail's richer hooks and agent instructions are project-local. In a repository, preview before applying them:
-
-```bash
-trail init --dry-run
-trail init --agents claude --dry-run  # select Claude Code explicitly
-```
-
-To generate this repo's local graph, run `trail build` from its root. The `pi-graft` package documents `trail init --agents agents` for adding Trail instructions to a project's `AGENTS.md`; this is intentionally not run by the global setup script.
+Optional RTK/Trail setup scripts, the pinned MCP servers and the agent permission policy: [docs/agent-tooling.md](docs/agent-tooling.md).
 
 ## TypeScript scope
 
