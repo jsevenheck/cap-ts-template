@@ -228,6 +228,7 @@ const BASH_ALLOW = [
   /^git\s+branch\b/,
   /^git\s+stash\s+(list|show)\b/,
   /^git\s+(add|commit|push)\b/,   // wie .claude/settings.json: Agenten dürfen committen & pushen
+  /^trail\b/,   // Trail-CLI: Code-Navigation, Learnings (trail note) — .trail/ ist nur für Write/Edit gesperrt
 
   // Docker (nur bauen & inspizieren, kein Push)
   /^docker\s+build\b/,
