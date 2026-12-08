@@ -5,7 +5,7 @@
       "command": "npx",
       "args": [
         "-y",
-        "@cap-js/mcp-server@latest"
+        "@cap-js/mcp-server@0.1.0"
       ]
     },
     "fiori": {
@@ -13,7 +13,7 @@
       "command": "npx",
       "args": [
         "--yes",
-        "@sap-ux/fiori-mcp-server@latest",
+        "@sap-ux/fiori-mcp-server@1.18.10",
         "fiori-mcp"
       ]
     },
@@ -24,7 +24,7 @@
         "/c",
         "npx",
         "-y",
-        "@ui5/mcp-server"
+        "@ui5/mcp-server@0.3.3"
       ]
     }
   }

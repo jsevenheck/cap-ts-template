@@ -223,6 +223,14 @@ cf deploy mta_archives/cap-template_<previous-version>.mtar -e mta-dev.mtaext
 
 Redeploying an MTAR does not restore database contents. Review schema compatibility and your backup/restore plan before rolling back.
 
+## Security Decisions
+
+- **IAS redirect URIs** are exact (no `*` prefix, no localhost) because the app is single-tenant; a `*` prefix would also match foreign routes on the shared CF domain. Local development runs without IAS (`xs-app-local.json`). `xsuaa-cross-consumption` is `false` because there are no XSUAA consumers.
+- **Approuter**: sign-out via `/do/logout` (landing page link), redirect to `/logout.html`; session timeout 15 min; HSTS set; CSP without `'unsafe-inline'` in `script-src`, so keep scripts in files (`launcher.js`), never inline.
+- **`ws` override** in `package.json` and `app/router/package.json`: `@sap/approuter` 23.5.0 pins a vulnerable `ws`. Remove both overrides once an approuter release ships `ws >= 8.22.3`.
+- **`tar` advisories (accepted)**: `tar` is an optional peer of `@sap/cds` (`^7.5.6`); fixes exist only in `tar` 8. It is only used for MTX extensibility, which this template does not use. Do not force `tar` 8; update when `@sap/cds` allows it.
+- **Audit Log in production is off** because the template stores no personal data. Annotate `@PersonalData` and enable the section below as soon as it does.
+
 ## Optional BTP Audit Log
 
 No Audit Log entitlement, instance or binding is needed by default. Development and tests use the console; hybrid and production disable the audit service. The console is not a production audit sink.

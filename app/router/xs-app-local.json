@@ -7,6 +7,10 @@
       "localDir": "."
     },
     {
+      "source": "^/launcher.js$",
+      "localDir": "."
+    },
+    {
       "source": "^/odata/v4/template/(.*)$",
       "target": "/odata/v4/template/$1",
       "destination": "cap-backend"

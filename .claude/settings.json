@@ -15,6 +15,11 @@
       "Write(**/*.md)",
       "Write(**/*.yml)"
     ],
+    "ask": [
+      "Bash(git add:*)",
+      "Bash(git commit:*)",
+      "Bash(git push:*)"
+    ],
     "deny": [
       "Bash(rm -rf:*)",
       "Bash(sudo:*)",
@@ -26,6 +31,14 @@
       "Write(.env*)",
       "Write(.claude/settings.json)",
       "Write(package-lock.json)",
+      "Edit(.claude/**)",
+      "Write(.claude/**)",
+      "Edit(.mcp.json)",
+      "Write(.mcp.json)",
+      "Edit(.pi/**)",
+      "Write(.pi/**)",
+      "Edit(.trail/**)",
+      "Write(.trail/**)",
       "Read(.env*)",
       "Read(**/graphify-out/**)",
       "Read(**/*.pem)",
@@ -34,9 +47,6 @@
       "Read(**/node_modules/**)",
       "Read(**/*.log)",
       "Read(**/.git/**)",
-      "Bash(git add:*)",
-      "Bash(git commit:*)",
-      "Bash(git push:*)",
       "Bash(git reset:*)",
       "Bash(git rebase:*)",
       "Bash(cf push:*)",

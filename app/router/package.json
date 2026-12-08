@@ -10,5 +10,8 @@
   "scripts": {
     "start": "node start.js",
     "start:local": "node start.js --local"
+  },
+  "overrides": {
+    "ws": ">=8.22.3"
   }
 }

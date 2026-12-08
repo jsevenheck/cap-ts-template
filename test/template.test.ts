@@ -4,6 +4,7 @@ import cds from '@sap/cds';
 const BASE = '/odata/v4/template';
 const ADMIN = { auth: { username: 'admin', password: '' } };
 const TEMPLATE_USER = { auth: { username: 'templateUser', password: '' } };
+const NO_ROLE_USER = { auth: { username: 'noRoleUser', password: '' } };
 
 // cds.test() must be inside a describe block — SAP best practice for Jest/Mocha portability.
 // All suites share one server instance to avoid AMS DCN recompilation conflicts on Windows.
@@ -193,6 +194,11 @@ describe('TemplateService', () => {
 
     it('unauthenticated request → 401', async () => {
       await rejects(GET(`${BASE}/Items`)).to.be.rejectedWith(/401/);
+    });
+
+    it('authenticated user without role → 403 (service-level @requires)', async () => {
+      await rejects(GET(`${BASE}/Items`, NO_ROLE_USER)).to.be.rejectedWith(/403/);
+      await rejects(GET(`${BASE}/userContext()`, NO_ROLE_USER)).to.be.rejectedWith(/403/);
     });
 
     it('templateUser can read items', async () => {

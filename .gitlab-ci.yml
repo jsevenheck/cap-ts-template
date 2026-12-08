@@ -7,7 +7,8 @@ workflow:
 stages: [quality, test, build, deploy]
 
 default:
-  image: node:24-bookworm
+  # Images pinned by digest (supply chain); update tag and digest together.
+  image: node:24-bookworm@sha256:9a870218441ce75f25e49dff2ab2a8eefd47004b77da810b4b51986adf4cffcc
   cache:
     key:
       files: [package-lock.json]
@@ -67,7 +68,7 @@ build:
 
 .deploy:
   stage: deploy
-  image: debian:bookworm-slim
+  image: debian:bookworm-slim@sha256:e67eeead736ff7bbe258ef088bff683635c561b1fcfefad0806c1df4ab49ce0e
   cache: []
   dependencies: [build]
   resource_group: $CI_ENVIRONMENT_NAME

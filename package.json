@@ -78,7 +78,8 @@
     },
     "express": {
       "path-to-regexp": "0.1.13"
-    }
+    },
+    "ws": ">=8.22.3"
   },
   "sapux": [
     "app/items"

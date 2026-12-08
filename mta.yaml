@@ -176,12 +176,16 @@ resources:
         oauth2-configuration:
           token-policy:
             access-token-format: 'jwt'
+          # Exact URIs (single tenant): a `*` prefix would also match foreign routes
+          # on the shared CF domain. Wildcards only for multitenancy (*.<host>).
+          # localhost is not listed: local dev runs without IAS (xs-app-local.json).
           redirect-uris:
-            - http://localhost:5000/login/callback?authType=ias
-            - ~{app-api/app-protocol}://*~{app-api/app-uri}/login/callback
+            - ~{app-api/app-protocol}://~{app-api/app-uri}/login/callback
+            - ~{app-api/app-protocol}://~{app-api/app-uri}/login/callback?authType=ias
           post-logout-redirect-uris:
-            - ~{app-api/app-protocol}://*~{app-api/app-uri}/*/logout.html
-        xsuaa-cross-consumption: true
+            - ~{app-api/app-protocol}://~{app-api/app-uri}/logout.html
+        # No XSUAA consumers (docs/authentication.md) — accept IAS tokens only.
+        xsuaa-cross-consumption: false
         authorization:
           enabled: true
     requires:

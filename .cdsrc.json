@@ -48,7 +48,8 @@
         "kind": "mocked",
         "users": {
           "admin": { "roles": ["Admin"] },
-          "templateUser": { "roles": ["TemplateUser"] }
+          "templateUser": { "roles": ["TemplateUser"] },
+          "noRoleUser": { "roles": [] }
         }
       },
       "[production]": {
