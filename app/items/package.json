@@ -1,0 +1,23 @@
+{
+  "name": "items",
+  "version": "1.0.0",
+  "description": "Sample Items List Report / Object Page",
+  "keywords": [
+    "ui5",
+    "openui5",
+    "sapui5"
+  ],
+  "main": "webapp/index.html",
+  "devDependencies": {
+    "@sap/ux-ui5-tooling": "1",
+    "@ui5/cli": "^4.0.53",
+    "@ui5/linter": "^1"
+  },
+  "scripts": {
+    "deploy-config": "npx -p @sap/ux-ui5-tooling fiori add deploy-config cf",
+    "lint": "ui5lint"
+  },
+  "dependencies": {
+    "cap-ts-template": "file:../.."
+  }
+}

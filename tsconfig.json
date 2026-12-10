@@ -1,0 +1,33 @@
+{
+  "compilerOptions": {
+    // @sap/cds is CommonJS and package.json has no "type": "module", so all
+    // .ts here must compile to CommonJS. "commonjs"/"node10" was the classic
+    // pairing for that, but TS 6.0 deprecated "node10" (hard error, not just a
+    // warning). "node16" is the non-deprecated replacement: it still emits CJS
+    // per-file based on the nearest package.json "type" (absent here => CJS),
+    // so behavior is unchanged. Do NOT switch to "esnext"/"bundler" — that's
+    // TS 6's new *default* for fresh projects, but breaks CJS<->ESM interop
+    // with @sap/cds at runtime.
+    "target": "ES2023",
+    "module": "node16",
+    "moduleResolution": "node16",
+    "esModuleInterop": true,
+    "forceConsistentCasingInFileNames": true,
+    "strict": true,
+    "skipLibCheck": true,
+    "sourceMap": true,
+    "allowJs": true,
+    // TS 6 requires this explicitly once "include" only covers srv/ — keep it at
+    // the project root (not "srv") so `cds build`'s output layout is unchanged.
+    "rootDir": ".",
+    "paths": {
+      "@sap/cds": ["./node_modules/@cap-js/cds-types"],
+      "#cds-models/*": ["./@cds-models/*"]
+    }
+  },
+  // srv/ only — `cds build` compiles exactly this file set into gen/srv for
+  // deployment. Keep test/**/*.ts out, or test-only deps (vitest, chai, ...)
+  // leak into the production build. See tsconfig.test.json for editor/type-
+  // checking coverage of test/.
+  "include": ["srv/**/*.ts"]
+}

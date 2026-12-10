@@ -1,0 +1,192 @@
+_schema-version: 3.3.0
+ID: cap-ts-template
+version: 1.0.0
+description: 'CAP Template Application'
+parameters:
+  enable-parallel-deployments: true
+build-parameters:
+  before-all:
+    - builder: custom
+      commands:
+        - npm ci
+        - npx cds build --production
+        - node -e "const fs=require('fs');fs.mkdirSync('app/router/webapp/items',{recursive:true});fs.cpSync('app/items/webapp','app/router/webapp/items',{recursive:true,force:true})"
+modules:
+  - name: cap-ts-template-srv
+    type: nodejs
+    path: gen/srv
+    parameters:
+      instances: 1
+      buildpack: nodejs_buildpack
+      disk-quota: 512M
+      memory: 256M
+      health-check-type: http
+      health-check-http-endpoint: /health
+      routes:
+        - route: '${default-url}'
+        - route: '${default-host}.cert.${default-domain}'
+    build-parameters:
+      builder: npm-ci
+    provides:
+      - name: srv-api # required by consumers of CAP services (e.g. approuter)
+        properties:
+          srv-url: ${default-url}
+          srv-cert-url: '${protocol}://${default-host}.cert.${default-domain}'
+    requires:
+      - name: cap-ts-template-db
+      # PostgreSQL alternative — see docs/postgresql.md
+      # - name: cap-ts-template-postgres
+      - name: cap-ts-template-ias
+        parameters:
+          config:
+            credential-type: X509_GENERATED
+            app-identifier: srv
+      - name: cap-ts-template-destination
+      # Optional BTP Audit Log: enable the resource below AND the production
+      # adapter in .cdsrc.json. See docs/deployment.md#optional-btp-audit-log.
+      # - name: cap-ts-template-audit-log
+    deployed-after:
+      - cap-ts-template-ams-policies-deployer
+      - cap-ts-template-db-deployer
+      # PostgreSQL alternative — replace the line above with:
+      # - cap-ts-template-postgres-deployer
+
+  # HDI deployer: deploys gen/db (built by `cds build --production`)
+  # into the HDI container below.
+  - name: cap-ts-template-db-deployer
+    type: hdb
+    path: gen/db
+    parameters:
+      buildpack: nodejs_buildpack
+    requires:
+      - name: cap-ts-template-db
+
+  # PostgreSQL alternative — see docs/postgresql.md.
+  # Replace cap-ts-template-db-deployer above with this module.
+  # - name: cap-ts-template-postgres-deployer
+  #   type: nodejs
+  #   path: gen/pg
+  #   parameters:
+  #     buildpack: nodejs_buildpack
+  #     no-route: true
+  #     no-start: true
+  #     tasks:
+  #       - name: deploy-to-postgresql
+  #         command: npm start
+  #         memory: 256M
+  #   requires:
+  #     - name: cap-ts-template-postgres
+
+  - name: cap-ts-template
+    type: approuter.nodejs
+    path: app/router
+    build-parameters:
+      # Local approuter config is gitignored, but local MBT builds read the working tree.
+      ignore:
+        - default-env*.json
+        - xs-app-local.json
+    requires:
+      - name: cap-ts-template-ias
+        parameters:
+          config:
+            credential-type: X509_GENERATED
+            app-identifier: approuter
+      - name: srv-api
+        group: destinations
+        properties:
+          name: srv-api
+          url: ~{srv-cert-url}
+          forwardAuthCertificates: true
+          forwardAuthToken: true
+          strictSSL: true
+    parameters:
+      keep-existing-routes: true
+      disk-quota: 256M
+      memory: 256M
+    provides:
+      - name: app-api
+        properties:
+          app-protocol: ${protocol}
+          app-uri: ${default-uri}
+
+  - name: cap-ts-template-ams-policies-deployer
+    type: javascript.nodejs
+    path: ams
+    parameters:
+      buildpack: nodejs_buildpack
+      no-route: true
+      no-start: true
+      tasks:
+        - name: deploy-dcl
+          command: npm start
+          memory: 512M
+    requires:
+      - name: cap-ts-template-ias
+        parameters:
+          config:
+            credential-type: X509_GENERATED
+            app-identifier: ams-policy-deployer
+
+resources:
+  # HDI container (plan hdi-shared) on the SAP HANA Cloud instance mapped
+  # to / available in the target space. Created by `cf deploy`; the
+  # cap-ts-template-db-deployer module deploys gen/db into it. If more than one
+  # HANA Cloud instance is available, pin it via `config.database_id` in
+  # the target mta-*.mtaext.
+  - name: cap-ts-template-db
+    type: com.sap.xs.hdi-container
+    parameters:
+      service: hana
+      service-plan: hdi-shared
+  # PostgreSQL alternative — see docs/postgresql.md.
+  # Replace cap-ts-template-db above with this resource.
+  # - name: cap-ts-template-postgres
+  #   type: org.cloudfoundry.existing-service
+  #   parameters:
+  #     # Sentinel — must be overridden in the target mta-*.mtaext.
+  #     # If `cf deploy` errors with "instance SET_IN_MTAEXT not found",
+  #     # you forgot the `-e mta-*.mtaext` flag.
+  #     service-name: SET_IN_MTAEXT
+  - name: cap-ts-template-destination
+    type: org.cloudfoundry.managed-service
+    parameters:
+      service: destination
+      service-plan: lite
+  # Optional: enable only for projects that need BTP Audit Log
+  # (and uncomment the matching `requires` entry in cap-ts-template-srv).
+  # Writing audit data from the app requires plan *premium*
+  # (oauth2/standard only cover platform logs + retrieval).
+  # - name: cap-ts-template-audit-log
+  #   type: org.cloudfoundry.managed-service
+  #   parameters:
+  #     service: auditlog
+  #     service-plan: premium
+
+  - name: cap-ts-template-ias
+    type: org.cloudfoundry.managed-service
+    parameters:
+      service: identity
+      service-name: cap-ts-template-ias
+      service-plan: application
+      config:
+        provided-apis:
+          - name: cap-ts-template-ias-api
+            description: API exposed by the application
+        display-name: cap-ts-template
+        oauth2-configuration:
+          token-policy:
+            access-token-format: 'jwt'
+          # Exact URIs (single tenant): a `*` prefix would also match foreign routes
+          # on the shared CF domain. Wildcards only for multitenancy (*.<host>).
+          # localhost is not listed: local dev runs without IAS (xs-app-local.json).
+          redirect-uris:
+            - ~{app-api/app-protocol}://~{app-api/app-uri}/login/callback
+            - ~{app-api/app-protocol}://~{app-api/app-uri}/login/callback?authType=ias
+          post-logout-redirect-uris:
+            - ~{app-api/app-protocol}://~{app-api/app-uri}/logout.html
+        # No XSUAA consumers (docs/authentication.md) — accept IAS tokens only.
+        xsuaa-cross-consumption: false
+        authorization:
+          enabled: true
+    requires:
+      - name: app-api

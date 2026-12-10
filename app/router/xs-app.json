@@ -1,0 +1,67 @@
+{
+  "welcomeFile": "/index.html",
+  "authenticationMethod": "route",
+  "sessionTimeout": 15,
+  "logout": {
+    "logoutEndpoint": "/do/logout",
+    "logoutPage": "/logout.html",
+    "logoutMethod": "POST",
+    "csrfProtection": true
+  },
+  "responseHeaders": [
+    {
+      "name": "Strict-Transport-Security",
+      "value": "max-age=31536000; includeSubDomains"
+    },
+    {
+      "name": "X-Content-Type-Options",
+      "value": "nosniff"
+    },
+    {
+      "name": "Referrer-Policy",
+      "value": "strict-origin-when-cross-origin"
+    },
+    {
+      "name": "Content-Security-Policy",
+      "value": "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'self'; script-src 'self' https://sapui5.hana.ondemand.com; style-src 'self' https://sapui5.hana.ondemand.com 'unsafe-inline'; img-src 'self' data: https://sapui5.hana.ondemand.com; font-src 'self' data: https://sapui5.hana.ondemand.com; connect-src 'self' https://sapui5.hana.ondemand.com"
+    }
+  ],
+  "routes": [
+    {
+      "source": "^/logout.html$",
+      "localDir": ".",
+      "authenticationType": "none"
+    },
+    {
+      "source": "^/index.html$",
+      "localDir": ".",
+      "authenticationType": "ias"
+    },
+    {
+      "source": "^/launcher.js$",
+      "localDir": ".",
+      "authenticationType": "ias"
+    },
+    {
+      "source": "^/odata/v4/template/(.*)",
+      "target": "/odata/v4/template/$1",
+      "destination": "srv-api",
+      "authenticationType": "ias",
+      "csrfProtection": true
+    },
+    {
+      "source": "^/items/(.*)$",
+      "target": "$1",
+      "localDir": "webapp/items",
+      "authenticationType": "ias",
+      "cacheControl": "no-cache, no-store, must-revalidate"
+    },
+    {
+      "source": "^(.*)$",
+      "target": "$1",
+      "destination": "srv-api",
+      "authenticationType": "ias",
+      "csrfProtection": true
+    }
+  ]
+}

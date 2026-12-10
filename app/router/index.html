@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>CAP Template Launcher</title>
+    <style>
+      :root {
+        --shell: #f7f8fa;
+        --panel: #ffffff;
+        --surface-soft: #f5f7f8;
+        --surface-hover: #f1f4f7;
+        --text: #223548;
+        --muted: #60758a;
+        --border: #d9dee3;
+        --tile-border: #d9dee3;
+        --accent: #0a6ed1;
+        --accent-soft: #f2f7fd;
+        --accent-strong: #0854a0;
+        --warning-soft: #fff6d9;
+        --warning-text: #5c3d00;
+        --warning-border: #e1cf85;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        min-height: 100vh;
+        font-family: '72', 'Segoe UI', Arial, sans-serif;
+        color: var(--text);
+        background: linear-gradient(180deg, #f2f5f8 0%, #f7f8fa 11rem), var(--shell);
+        color-scheme: light;
+      }
+
+      .page {
+        max-width: 1080px;
+        margin: 0 auto;
+        padding: 2rem 1.25rem;
+      }
+
+      .panel {
+        background: var(--panel);
+        border: 1px solid var(--border);
+        border-radius: 0.75rem;
+        box-shadow: 0 0.125rem 0.5rem rgba(34, 53, 72, 0.08);
+        padding: 1.5rem;
+      }
+
+      .header {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: flex-start;
+        gap: 0.625rem;
+        margin-bottom: 1.25rem;
+        padding-bottom: 0.95rem;
+        border-bottom: 1px solid var(--border);
+      }
+
+      .logout {
+        margin-left: auto;
+        align-self: flex-start;
+        color: var(--accent);
+        background: none;
+        border: none;
+        font: inherit;
+        cursor: pointer;
+        text-decoration: underline;
+      }
+
+      .title {
+        margin: 0;
+        font-size: 1.75rem;
+        font-weight: 700;
+        letter-spacing: 0.01em;
+        color: #2f4f6f;
+      }
+
+      .subtitle {
+        margin: 0.35rem 0 0;
+        color: var(--muted);
+        font-size: 1rem;
+      }
+
+      .status {
+        margin: 0 0 1rem;
+        color: var(--muted);
+        font-size: 0.9rem;
+        background: var(--surface-soft);
+        border: 1px solid var(--border);
+        border-radius: 0.5rem;
+        padding: 0.55rem 0.75rem;
+      }
+
+      .tiles {
+        display: grid;
+        gap: 0.85rem;
+        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      }
+
+      .tile {
+        display: block;
+        text-decoration: none;
+        color: inherit;
+        border: 1px solid var(--tile-border);
+        border-radius: 0.75rem;
+        background: #ffffff;
+        padding: 1rem;
+        box-shadow: 0 0.0625rem 0.125rem rgba(34, 53, 72, 0.06);
+        transition:
+          background-color 120ms ease,
+          transform 120ms ease,
+          border-color 120ms ease,
+          box-shadow 120ms ease;
+      }
+
+      .tile:hover {
+        transform: translateY(-1px);
+        background: var(--surface-hover);
+        border-color: #adc6dd;
+        box-shadow: 0 0 0 1px rgba(10, 110, 209, 0.08);
+      }
+
+      .tile:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+      }
+
+      .tile.disabled {
+        opacity: 0.66;
+        pointer-events: none;
+        background: #f2f4f5;
+      }
+
+      .tile-title {
+        margin: 0;
+        font-size: 1.2rem;
+        font-weight: 700;
+      }
+
+      .tile-desc {
+        margin: 0.45rem 0 0;
+        color: var(--muted);
+        font-size: 0.95rem;
+        line-height: 1.4;
+      }
+
+      .dev-picker {
+        margin: 1rem 0;
+        padding: 1rem;
+        border: 1px solid var(--warning-border);
+        border-radius: 0.75rem;
+        background: var(--warning-soft);
+      }
+
+      .dev-picker h2 {
+        margin: 0 0 0.45rem;
+        font-size: 1rem;
+        color: var(--warning-text);
+      }
+
+      .dev-picker p {
+        margin: 0 0 0.65rem;
+        color: var(--warning-text);
+        font-size: 0.9rem;
+      }
+
+      .dev-picker button {
+        margin-right: 0.5rem;
+        margin-bottom: 0.4rem;
+        border: 1px solid var(--accent);
+        background: var(--accent);
+        color: #fff;
+        border-radius: 0.5rem;
+        padding: 0.38rem 0.68rem;
+        cursor: pointer;
+        font-family: inherit;
+        font-size: 0.86rem;
+      }
+
+      .dev-picker button.clear {
+        border-color: var(--border);
+        background: #ffffff;
+        color: var(--text);
+      }
+
+      .dev-picker button:hover {
+        filter: brightness(0.98);
+      }
+
+      .footer {
+        margin-top: 2rem;
+        text-align: center;
+        color: var(--muted);
+        font-size: 0.8rem;
+      }
+
+      @media (max-width: 640px) {
+        .page {
+          padding: 1rem;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="page">
+      <div class="panel">
+        <div class="header">
+          <div>
+            <h1 class="title">CAP Template</h1>
+            <p class="subtitle">Central entry point — replace title and tiles for your app</p>
+          </div>
+          <button id="logout" class="logout" type="button" hidden>Sign out</button>
+        </div>
+
+        <p id="status" class="status">Loading user context...</p>
+
+        <div id="devPicker" class="dev-picker" style="display: none"></div>
+        <div id="tiles" class="tiles"></div>
+      </div>
+      <footer class="footer">CAP Template &mdash; v1.0.0</footer>
+    </div>
+
+    <script src="launcher.js"></script>
+  </body>
+</html>
