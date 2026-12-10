@@ -1,14 +1,22 @@
 # Deployment is opt-in. See docs/ci-cd.md for protected branches, variables and environments.
 workflow:
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "schedule"' # only the renovate job runs in scheduled pipelines
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH || $CI_COMMIT_BRANCH =~ /^(development|test|production)$/'
+
+.validation:
   rules: &validation_rules
+    - if: '$CI_PIPELINE_SOURCE == "schedule"'
+      when: never
     - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
     - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH || $CI_COMMIT_BRANCH =~ /^(development|test|production)$/'
 
 stages: [quality, test, build, deploy]
 
 default:
-  # Images pinned by digest (supply chain); update tag and digest together.
-  image: node:24-bookworm@sha256:9a870218441ce75f25e49dff2ab2a8eefd47004b77da810b4b51986adf4cffcc
+  # Floating tags: Node 24 / Debian 12 with the latest security patches on every run.
+  image: node:24-bookworm
   cache:
     key:
       files: [package-lock.json]
@@ -23,6 +31,7 @@ lint:
   script:
     - npm ci
     - npm run lint:all
+    - bash scripts/sync-lockfiles.sh --check
 
 # Dependency advisories; unrelated to the optional BTP Audit Log service.
 audit:
@@ -32,7 +41,28 @@ audit:
     - npm run audit
   allow_failure: true
   rules:
+    - if: '$CI_PIPELINE_SOURCE == "schedule"'
+      when: never
     - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+
+# Monthly dependency update MRs (GitLab counterpart of .github/dependabot.yml), opt-in:
+# set a masked, protected CI/CD variable RENOVATE_TOKEN and create a monthly pipeline schedule
+# on the default branch. See docs/dependency-updates.md.
+renovate:
+  stage: quality
+  image: renovate/renovate:42-full
+  cache: []
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "schedule" && $RENOVATE_TOKEN'
+  variables:
+    RENOVATE_PLATFORM: gitlab
+    RENOVATE_ENDPOINT: $CI_API_V4_URL
+    RENOVATE_REPOSITORIES: $CI_PROJECT_PATH
+    RENOVATE_ONBOARDING: 'false'
+    RENOVATE_REQUIRE_CONFIG: required
+    RENOVATE_ALLOWED_COMMANDS: '["^bash scripts/sync-lockfiles\\.sh$"]'
+  script:
+    - renovate
 
 test:
   rules: *validation_rules
@@ -68,7 +98,7 @@ build:
 
 .deploy:
   stage: deploy
-  image: debian:bookworm-slim@sha256:e67eeead736ff7bbe258ef088bff683635c561b1fcfefad0806c1df4ab49ce0e
+  image: debian:bookworm-slim
   cache: []
   dependencies: [build]
   resource_group: $CI_ENVIRONMENT_NAME

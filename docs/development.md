@@ -30,7 +30,7 @@ To run locally against the real HANA HDI container instead: [Hybrid testing](dep
 
 ## TypeScript
 
-- `typescript` is pinned to `6.0.3`. Before upgrading (TS 7 is the new Go-based compiler), check that `typescript-eslint` and `tsx` support the new version.
+- `typescript` is `^6.0.3`: TS 7 (the new Go-based compiler) is a major update and therefore manual — first check that `typescript-eslint` and `tsx` support it.
 - `tsconfig.json` uses `module`/`moduleResolution` `node16`: `@sap/cds` is CommonJS, TS 6's default `esnext` breaks the interop and `node10` is a hard error in TS 6. Don't change it.
 - `tsconfig.json` covers `srv/`, `tsconfig.test.json` adds `test/` (for `npm run typecheck`), `tsconfig.cdsbuild.json` is used by `cds build` and emits only `srv/` into `gen/srv`.
 - `@impl: './handler/TemplateService'` has no file extension so that `cds watch` resolves the `.ts` file and production resolves the compiled `.js`.

@@ -16,7 +16,7 @@ The scripts install RTK (Rust Token Killer) and the Trail CLI (`@trailhq/trail-c
 
 ## MCP servers
 
-`.mcp.json` (Claude Code) and `.pi/mcp.json` (Pi) start the CAP, Fiori and UI5 MCP servers via `npx` (Pi also Trail). Versions are pinned so that no unreviewed release runs on developer machines; to update, bump the version in both files.
+`.mcp.json` (Claude Code) and `.pi/mcp.json` (Pi) start the CAP, Fiori and UI5 MCP servers via `npx` (Pi also Trail). They run the latest release within their major version (`@0`, `@1`); a new major is adopted deliberately in both files.
 
 ## Agent permissions
 

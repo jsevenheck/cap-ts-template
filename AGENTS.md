@@ -3,7 +3,7 @@
 SAP CAP template: Fiori Elements + approuter + IAS/AMS on SAP BTP Cloud Foundry, SAP HANA Cloud in production (PostgreSQL prepared as an alternative), SQLite locally. Projects copy it and replace the `items` sample, `TemplateService` and `cap-template-*` names ([renaming-template.md](docs/renaming-template.md)).
 
 - `@sap/cds` 10, Node.js 24 (`.nvmrc`), Express 5
-- TypeScript 6.0.3 in `srv/` and `test/`; `app/` (UI5, approuter) and scripts stay JavaScript
+- TypeScript 6 in `srv/` and `test/`; `app/` (UI5, approuter) and scripts stay JavaScript
 - CI for **GitHub Actions and GitLab CI**; MTA deploy to Cloud Foundry
 
 ## Commands
@@ -25,7 +25,7 @@ mbt build               # MTA archive; run npm ci afterwards (MBT prunes devDepe
 - **Data:** sample data in `test/data/` (never deployed); `db/data/` is deployed and overwritten on every HANA deploy. Never list `*.hdbtable` in `db/undeploy.json`.
 - **Approuter:** no inline `<script>` (CSP); every new static file needs a `localDir` route in `xs-app.json`.
 - **GitHub + GitLab:** every change to CI or repository setup is made for both providers.
-- **Dependencies:** never downgrade, no `npm audit fix --force`. Pinned versions (Actions SHAs, images, MBT, CF CLI, MultiApps plugin, MCP servers, lockfiles) are updated deliberately ([security.md](docs/security.md)).
+- **Dependencies:** never downgrade, no `npm audit fix --force`. Use `^` ranges + lockfiles; monthly bot PRs keep them current ([dependency-updates.md](docs/dependency-updates.md)). After changing `app/router/package.json` or `ams/package.json` run `bash scripts/sync-lockfiles.sh`.
 - **Production deploy** is always a manual release on both providers — never make it automatic.
 - Keep docs in sync with config: when you change a config file, update the doc that describes it.
 

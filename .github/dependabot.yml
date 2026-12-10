@@ -1,0 +1,34 @@
+# Monthly version updates: one PR per ecosystem with all minor/patch updates; majors are ignored
+# (do them deliberately). PRs target the default branch and are merged manually.
+# GitLab counterpart: renovate.json + the renovate job in .gitlab-ci.yml. See docs/dependency-updates.md.
+version: 2
+updates:
+  - package-ecosystem: npm
+    # "/" covers the workspace (root, app/items, app/router package.json); ams/ is a standalone project.
+    directories: ['/', '/ams']
+    schedule:
+      interval: monthly
+    versioning-strategy: increase
+    groups:
+      minor-and-patch:
+        update-types: [minor, patch]
+    ignore:
+      - dependency-name: '*'
+        update-types: ['version-update:semver-major']
+    labels: [dependencies]
+    commit-message:
+      prefix: 'chore(deps)'
+
+  - package-ecosystem: github-actions
+    directory: '/'
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        update-types: [minor, patch]
+    ignore:
+      - dependency-name: '*'
+        update-types: ['version-update:semver-major']
+    labels: [dependencies]
+    commit-message:
+      prefix: 'chore(ci)'

@@ -33,6 +33,8 @@ jobs:
           java-version: '21'
       - run: npm ci
       - run: npm run lint:all
+      - name: Check standalone lockfiles (app/router, ams)
+        run: bash scripts/sync-lockfiles.sh --check
       - name: Report dependency advisories
         if: github.event_name == 'push' && github.ref_name == github.event.repository.default_branch
         continue-on-error: true

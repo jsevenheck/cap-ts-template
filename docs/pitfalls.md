@@ -39,11 +39,11 @@ Things that cost us time on this stack — one line each, details in the linked 
 
 - After `mbt build`, run `npm ci` — MBT removes devDependencies from `node_modules`.
 - `cds watch` can crash on Windows (libuv assertion); restart it. [development.md](development.md#windows)
-- Don't bump `typescript` past `6.0.3` or change `module`/`moduleResolution`; keep `@impl` paths extension-less; keep `test/vitest.setup.ts`. [development.md](development.md#typescript)
+- Don't move `typescript` to 7 or change `module`/`moduleResolution`; keep `@impl` paths extension-less; keep `test/vitest.setup.ts`. [development.md](development.md#typescript)
 - `npm start` does not work locally (TypeScript) — use `cds watch`. [development.md](development.md)
 
 ## CI / repository
 
 - CI and repo setup exist for GitHub **and** GitLab — change both. Branch names `development`/`test`/`production` are hard-wired. [repository-setup.md](repository-setup.md)
-- Changed `app/router/package.json` or `ams/package.json`? Regenerate its committed lockfile. [security.md](security.md#dependencies)
+- Changed `app/router/package.json` or `ams/package.json`? Run `bash scripts/sync-lockfiles.sh`. [dependency-updates.md](dependency-updates.md)
 - Never downgrade dependencies or run `npm audit fix --force`. [security.md](security.md#dependencies)
