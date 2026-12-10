@@ -24,7 +24,7 @@
     "@sap/eslint-plugin-cds": "^4.2.5",
     "@sap/generator-fiori": "^1.28",
     "@types/node": "^24.0.0",
-    "axios": "^1.16.1",
+    "axios": "^1.22.0",
     "cds-plugin-ui5": "^0.17",
     "chai": "^6",
     "chai-as-promised": "^8",
@@ -32,10 +32,10 @@
     "cross-env": "^10.1.0",
     "eslint": "^10.4.0",
     "eslint-config-prettier": "^10.1.8",
-    "prettier": "^3.9.4",
+    "prettier": "^3.10.2",
     "tsx": "^4",
     "typescript": "^6.0.3",
-    "typescript-eslint": "^8.70.0",
+    "typescript-eslint": "^8.75.0",
     "vitest": "^5.0.5"
   },
   "scripts": {
