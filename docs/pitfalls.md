@@ -22,6 +22,7 @@ Things that cost us time on this stack — one line each, details in the linked 
 
 - `localDir` routes need `"target": "$1"`, otherwise the full path is appended (double path → 404). [fiori-elements.md](fiori-elements.md#approuter-routes)
 - No inline `<script>` — the CSP blocks it; add a file and a `localDir` route. [security.md](security.md#approuter)
+- 403 on every plain-HTTP request → approuter 24 enforces HTTPS; locally use `npm run start:router`, which opts out. [development.md](development.md#approuter-full-flow)
 
 ## Data
 
