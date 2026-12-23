@@ -15,6 +15,8 @@ npm run start:router    # http://localhost:5000, proxies to cds watch on :4004
 
 `start.js --local` loads `xs-app-local.json` (no IAS login, everything except the landing page is proxied to CAP). `default-env.json` defines the `cap-backend` destination; without it every proxied request fails with 500. Production uses `xs-app.json` with IAS, CSP and logout — not testable locally without an IAS binding.
 
+Approuter 24 enforces HTTPS and answers plain HTTP with 403. `start.js --local` therefore sets `SESSION_COOKIE_HOST_PREFIX=false` (unless already set), so the local session cookie is `JSESSIONID` instead of `__Host-JSESSIONID`. Deployed apps keep the secure default ([security.md](security.md#approuter)).
+
 ## Local PostgreSQL (optional)
 
 For checking PostgreSQL behavior without BTP ([PostgreSQL alternative](postgresql.md)). `pg.yml` is SAP's documented Docker setup for the `[pg]` profile ([CAP: Using Docker](https://cap.cloud.sap/docs/guides/databases/postgres#using-docker)); it binds to `127.0.0.1` only.

@@ -5,13 +5,10 @@
     "node": ">=24"
   },
   "dependencies": {
-    "@sap/approuter": "^23.0.0"
+    "@sap/approuter": "^24.0.0"
   },
   "scripts": {
     "start": "node start.js",
     "start:local": "node start.js --local"
-  },
-  "overrides": {
-    "ws": ">=8.22.3"
   }
 }

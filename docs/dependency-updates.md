@@ -23,11 +23,10 @@ Scheduled pipelines run only the `renovate` job; lint, test, build and deploy ar
 
 ## Not covered by the bots — check when you do a major update
 
-| What                      | Where                                                                    | How it stays current                                                                          |
-| ------------------------- | ------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------- |
-| SAPUI5 version            | `app/items/webapp/index.html` (CDN URL), `manifest.json` `minUI5Version` | pinned on purpose: a new UI5 version needs a test of the app                                  |
-| `ws` override             | `package.json`, `app/router/package.json`                                | remove once `@sap/approuter` ships `ws >= 8.22.3` (`npm view @sap/approuter dependencies.ws`) |
-| `tar` (accepted advisory) | —                                                                        | update when `@sap/cds` allows `tar` 8 (`npm view @sap/cds peerDependencies.tar`)              |
-| Node.js major             | `.nvmrc`, `engines`, CI images                                           | on the next Node LTS                                                                          |
+| What                      | Where                                                                    | How it stays current                                                             |
+| ------------------------- | ------------------------------------------------------------------------ | -------------------------------------------------------------------------------- |
+| SAPUI5 version            | `app/items/webapp/index.html` (CDN URL), `manifest.json` `minUI5Version` | pinned on purpose: a new UI5 version needs a test of the app                     |
+| `tar` (accepted advisory) | —                                                                        | update when `@sap/cds` allows `tar` 8 (`npm view @sap/cds peerDependencies.tar`) |
+| Node.js major             | `.nvmrc`, `engines`, CI images                                           | on the next Node LTS                                                             |
 
 Floating automatically (no action needed): GitLab CI images (`node:24-bookworm`, `debian:bookworm-slim`), MBT (latest 1.x, sha256-checked), CF CLI (latest 8.x from the signed apt repo), MultiApps plugin (latest, checksum-checked by the CF CLI), MCP servers (latest within the major version).
