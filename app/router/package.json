@@ -2,7 +2,7 @@
   "name": "approuter",
   "private": true,
   "engines": {
-    "node": ">=24"
+    "node": "^24"
   },
   "dependencies": {
     "@sap/approuter": "^24.0.0"

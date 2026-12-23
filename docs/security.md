@@ -17,7 +17,6 @@ Why the security-relevant configuration looks the way it does. Change these only
 
 ## Dependencies
 
-- **`tar` advisories (accepted)**: `tar` is an optional peer of `@sap/cds` (`^7.5.6`); fixes exist only in `tar` 8. It is installed in the deployed backend (`npm ci` installs optional peers) but only used for MTX extensibility, which this template does not use. Do not force `tar` 8; update when `@sap/cds` allows it.
 - **Lockfiles for every deployed module:** `gen/srv` and `gen/db` get theirs from `cds build`; `app/router/package-lock.json` and `ams/package-lock.json` are committed because those modules are installed by the CF buildpack at staging. After changing `app/router/package.json` or `ams/package.json`, run `bash scripts/sync-lockfiles.sh`; CI fails with `--check` if you forget.
 - **Never downgrade** to silence an advisory; no `npm audit fix --force`.
 

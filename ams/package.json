@@ -12,6 +12,6 @@
   "license": "Apache-2.0",
   "private": "true",
   "dependencies": {
-    "@sap/ams": "^3"
+    "@sap/ams": "^3.10.0"
   }
 }

@@ -9,9 +9,9 @@
   ],
   "main": "webapp/index.html",
   "devDependencies": {
-    "@sap/ux-ui5-tooling": "1",
-    "@ui5/cli": "^4.0.53",
-    "@ui5/linter": "^1"
+    "@sap/ux-ui5-tooling": "^1.34.0",
+    "@ui5/cli": "^4.1.0",
+    "@ui5/linter": "^1.23.10"
   },
   "scripts": {
     "deploy-config": "npx -p @sap/ux-ui5-tooling fiori add deploy-config cf",
