@@ -22,10 +22,13 @@ The scripts install RTK (Rust Token Killer) and the Trail CLI (`@trailhq/trail-c
 
 ## Agent permissions
 
-`.claude/settings.json` (Claude Code) and `.pi/extensions/policy.ts` (Pi) enforce the same policy:
+`.claude/settings.json` (Claude Code) and `.pi/extensions/policy.ts` (Pi) follow the same principle: **everything is allowed unless it is denied**, including all configured MCP servers. Keep both deny lists in sync.
 
-- **Allowed:** read the repo, edit source/config/docs, `git add`, `git commit`, `git push`.
-- **Denied:** `.env*`, local credential files (`default-env.json`, `default-services.json`, `.cdsrc-private.json`), keys and certificates, `node_modules`, logs; editing agent config (`.claude/`, `.mcp.json`, `.pi/`, `.trail/`) and `package-lock.json`; `git reset`, `git rebase`, `rm -rf`, `sudo`; `cf push`, `cf login`, `cds deploy`, `npm publish`.
-- Claude Code also denies `chmod`. Pi additionally blocks `git merge`, `git clean`, `git checkout --`, any shell command not on its allowlist, and MCP servers other than `cap`, `ui5`, `fiori`, `trail`.
+- **Secrets (no read, no edit):** `.env*`, `default-env.json`, `default-services.json`, `.cdsrc-private.json`, keys and certificates, `.git/`. Pi exempts `.env.example`.
+- **Commands:** `git merge`, `git rebase`, `git reset`, `git clean`, `git checkout --`, `rm -rf`, `sudo`, `su`; `cf push`, `cf login`, `cds deploy`, `npm publish`.
+- **The two policy files themselves** are changed by humans only.
+- Pi additionally blocks writing outside the project, `curl … | sh` and tunnels (`ngrok`, `ssh -R`).
 
-Agent config is changed by humans only. Trail learnings are still written: `trail note` writes them through the CLI (allowed in both policies); only hand-editing files in `.trail/` is blocked. Because agents may push, the deployment branches must be protected ([repository-setup.md](repository-setup.md)). The `SessionStart` hook runs `.trail/hook.cjs`, which hands over to Trail when it is installed and otherwise only shows the saved learnings.
+Claude Code asks for every tool that is not on its allow list, so its list contains the tools as a whole (`Bash`, `Edit`, …) and one entry per MCP server: add `mcp__<server>` when you add a server to `.mcp.json`.
+
+The deny lists catch mistakes; they are not a sandbox. A script or an npm command can still reach a denied file or command. Because agents may push, the deployment branches must be protected ([repository-setup.md](repository-setup.md)). The `SessionStart` hook runs `.trail/hook.cjs`, which hands over to Trail when it is installed and otherwise only shows the saved learnings.
