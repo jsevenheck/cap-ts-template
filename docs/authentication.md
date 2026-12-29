@@ -13,7 +13,7 @@
 | UI button visibility                       | `UIPermissions` singleton (`srv/code/TemplateService.ts`) + `app/items/annotations.cds` |
 
 - The service file stays free of auth; `srv/annotation.cds` imports `srv/annotations/*`.
-- The service requires `TemplateUser` or `Admin` — an authenticated user without a policy gets 403.
+- `TemplateService` requires `TemplateUser` or `Admin` — an authenticated user without a policy gets 403. `CoreService` is open to every signed-in user and only returns their own roles (for the landing page).
 - Check roles with `req.user.is('Admin')`. `req.user.roles` is empty with IAS + AMS in production.
 - `@sap/ams` must be a runtime `dependency`: without it `@sap/xssec` silently disables AMS → 403 for everyone.
 - `cap-ts-template-srv` is `deployed-after` the AMS policy deployer — keep that.
@@ -24,18 +24,21 @@
 
 `[development]` users have both `roles` (for `@requires`) and `policies` (for AMS): `admin` → `cap.Admin`, `templateUser` → `cap.TemplateUser`. Password is empty.
 
-### `[test]` profile without AMS
+### Test users
 
-`[test]` users get `roles` directly instead of `policies`. The policies are 1:1 role assignments without conditions, so the result is identical and the tests don't depend on DCL compilation. Switch `[test]` to `policies` once a policy has `WHERE` conditions; both CI pipelines already install Java for `@sap/ams-dev`.
+Tests run with the profiles `development` **and** `test`, and CAP merges the two configurations. So `admin` and `templateUser` keep their `[development]` policies and tests do run through AMS; the `roles` under `[test]` are added on top. Both CI pipelines install Java for `@sap/ams-dev`. To test a user without policies, set `"policies": []` for that user under `[test]`.
+
+CAP's mocked auth also ships default users and `"*": true`, which accepts any user name locally. It is never active in production.
 
 ### Testing attribute-based policies
 
-Per [CAP: AMS deployment](https://cap.cloud.sap/docs/guides/security/cap-users#ams-deployment):
+Per [CAP: CAP users](https://cap.cloud.sap/docs/guides/security/cap-users):
 
-1. Put test policies into `ams/dcl/local/` (never deployed; also add `dcl/local` to `ams/.mtaignore`), e.g. `POLICY TemplateUserRestricted { USE cap.TemplateUser RESTRICT SomeAttribute IN ('AllowedValue'); }`.
-2. Add a mocked user with that policy under `[development]` in `.cdsrc.json`.
-3. Write the test as `test/*.itest.ts` (not matched by the default glob) and run it with `cross-env CDS_ENV=development vitest run test/<name>.itest.ts`.
-4. Wait for AMS in `beforeAll` (as `test/template.test.ts` does) — AMS loads its policies asynchronously.
+1. Put test policies into `ams/dcl/local/` (the deployer ignores this package; add `dcl/local` to `ams/.mtaignore` to keep it out of the archive too), e.g. `POLICY TemplateUserRestricted { USE cap.TemplateUser RESTRICT SomeAttribute IN ('AllowedValue'); }`.
+2. Add a mocked user with the policy `local.TemplateUserRestricted` under `[test]` or `[development]` in `.cdsrc.json`.
+3. Write a normal test and wait for AMS in `beforeAll`, as `test/template.test.ts` does.
+
+Two rules: an entity without an attribute mapping is not filtered at all, and do not rename or move base policies after the first productive deployment, because assignments refer to them by name.
 
 ## User attributes
 

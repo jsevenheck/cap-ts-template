@@ -4,6 +4,8 @@
 
 If your target DB is pre-existing, use `@cds.persistence.exists` to prevent CAP from running `CREATE TABLE`. The template ships with the annotation commented out (clean greenfield). Uncomment when attaching to an existing table.
 
+The sample entity uses `managed` for its ETag, which adds `createdAt`, `createdBy`, `modifiedAt` and `modifiedBy`. When you map onto an existing table, add these columns there, fill `modifiedAt` for every existing row (without it a row cannot be edited or deleted), or drop `managed` and `srv/annotations/TemplateServiceConcurrency.cds`.
+
 ## Table name mapping
 
 CAP derives the physical table name from the CDS entity name — **no namespace = no prefix**:

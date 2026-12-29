@@ -5,7 +5,11 @@
       "command": "npx",
       "args": [
         "-y",
-        "@cap-js/mcp-server@0"
+        "-p",
+        "onnxruntime-node@1.30.0",
+        "-p",
+        "@cap-js/mcp-server@0",
+        "cds-mcp"
       ]
     },
     "fiori": {

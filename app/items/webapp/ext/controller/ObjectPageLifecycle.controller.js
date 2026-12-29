@@ -20,8 +20,11 @@ sap.ui.define(
           }
 
           if (!oOPL) {
+            // Only this app's page: a launchpad registry can also hold those of other apps.
             const aAll = ElementRegistry.filter(function (e) {
-              return e.isA && e.isA('sap.uxap.ObjectPageLayout');
+              return (
+                e.isA && e.isA('sap.uxap.ObjectPageLayout') && e.getId().includes('ItemsObjectPage')
+              );
             });
             oOPL = aAll[0];
           }

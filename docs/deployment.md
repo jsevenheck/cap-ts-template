@@ -1,5 +1,9 @@
 # Deployment Guide — cap-ts-template
 
+## Stack and memory
+
+All modules set `stack: cflinuxfs5`; check with `cf stacks` that your landscape offers it. `srv` gets 512M: `OPTIMIZE_MEMORY` does not reach node, use `NODE_OPTIONS` to tune the heap.
+
 ## Overview
 
 This app is deployed as an MTA (Multi-Target Application) to SAP BTP Cloud Foundry.

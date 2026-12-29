@@ -18,13 +18,14 @@ For **on-premise APIs via Cloud Connector**: additionally bind the Connectivity 
 ## 1. Dependencies
 
 ```bash
-npm add @sap-cloud-sdk/connectivity @sap-cloud-sdk/http-client
+npm add @sap-cloud-sdk/connectivity@4 @sap-cloud-sdk/http-client@4 @sap-cloud-sdk/resilience@4
 ```
 
 | Package                       | Purpose                                                 |
 | ----------------------------- | ------------------------------------------------------- |
 | `@sap-cloud-sdk/connectivity` | Resolves destinations from BTP Destination service      |
 | `@sap-cloud-sdk/http-client`  | Executes HTTP requests through the resolved destination |
+| `@sap-cloud-sdk/resilience`   | Request timeout of CAP remote services                  |
 
 ---
 
@@ -138,7 +139,7 @@ Credentials are stored in plain text — do not commit this file.
 {
   "destinations": [
     {
-      "name": "LoggingTool",
+      "name": "MY_DESTINATION",
       "url": "http://localhost:31300",
       "Authentication": "NoAuthentication"
     }
@@ -189,55 +190,48 @@ The credentials come from a Service Key of the `cap-ts-template-destination` ins
 
 ---
 
-## 5. Using a Destination in a CAP Handler
+## 5. Using a Destination in CAP
 
-### URL composition
+Use a CAP remote service ([CAP service integration](https://cap.cloud.sap/docs/guides/integration/calesi)) instead of calling the HTTP client yourself. Name the destination in the configuration, not in the code (`package.json` or `.cdsrc.json`):
 
-The destination in BTP Cockpit holds the **base URL**. The `url` in your code is the **relative path** appended to it:
-
-```
-BTP Destination URL:  https://api.example.com/odata/v2
-Code url:             /EmpJob
-Result:               https://api.example.com/odata/v2/EmpJob
-```
-
-So for a SuccessFactors OData API you would configure `https://<tenant>.successfactors.com/odata/v2` in the destination and only write `/EmpJob`, `/PerPerson` etc. in the code.
-
-### Example
-
-The handlers in this template are TypeScript (`srv/code/`); the calls are the same.
-
-```js
-const { getDestination } = require('@sap-cloud-sdk/connectivity');
-const { executeHttpRequest } = require('@sap-cloud-sdk/http-client');
-
-class TemplateService extends cds.ApplicationService {
-  async init() {
-    this.on('someAction', this.callExternalApi);
-    await super.init();
-  }
-
-  async callExternalApi(req) {
-    // Only the destination name is in the code.
-    // Auth (OAuth token, Basic, etc.) is handled automatically
-    // based on what is configured in BTP Cockpit → Connectivity → Destinations.
-    const destination = await getDestination({ destinationName: 'MY_DESTINATION' });
-
-    try {
-      // BTP Destination URL: https://api.example.com/odata/v2
-      // Resulting request:   POST https://api.example.com/odata/v2/EmpJob
-      const response = await executeHttpRequest(destination, {
-        method: 'POST',
-        url: '/EmpJob',
-        data: { key: 'value' },
-      });
-      return response.data;
-    } catch (err) {
-      req.error(502, `External API call failed: ${err.message}`);
+```json
+"cds": {
+  "requires": {
+    "notifications": {
+      "kind": "rest",
+      "credentials": { "destination": "MY_DESTINATION", "path": "/api", "requestTimeout": 30000 }
     }
   }
 }
 ```
+
+`path` is appended to the URL of the destination. `requestTimeout` defaults to 60 seconds. Authentication follows the destination configuration.
+
+### Side effects: call after the commit
+
+Do not await the call inside `on` or `after` ([architecture.md](architecture.md#side-effects-in-handlers)):
+
+```ts
+this.after('CREATE', Items, (item, req) => {
+  req.on('succeeded', async () => {
+    try {
+      const remote = await cds.connect.to('notifications');
+      await remote.send({ method: 'POST', path: '/events', data: { id: item?.ID } });
+    } catch (error) {
+      // Message only: an HTTP error object can contain the Authorization header.
+      cds.log('notifications').error('Call failed:', (error as Error).message);
+    }
+  });
+});
+```
+
+This call is lost if the process stops. If it must not get lost, queue it with CAP's [event queues](https://cap.cloud.sap/docs/guides/events/event-queues).
+
+### Rules
+
+- Never log the error object of an HTTP client, only its message and status.
+- Do not return the remote error text to the browser. Reject with your own message key.
+- Test locally with a mock destination (option 2 above) or `cds watch --profile hybrid`.
 
 ---
 
@@ -256,7 +250,7 @@ For this project (IAS, no XSUAA): use `NoAuthentication` or `BasicAuthentication
 
 ## 7. Checklist
 
-- [ ] `@sap-cloud-sdk/connectivity` and `@sap-cloud-sdk/http-client` installed
+- [ ] The three `@sap-cloud-sdk` packages installed
 - [ ] Destination created in BTP Cockpit (Connectivity → Destinations)
 - [ ] Local dev: `cds bind -a cap-ts-template-srv` + `cds watch --profile hybrid`
-- [ ] Handler code uses `getDestination` + `executeHttpRequest`
+- [ ] Handler code uses `cds.connect.to`, outside the request transaction

@@ -11,6 +11,11 @@
       "localDir": "."
     },
     {
+      "source": "^/odata/v4/core/(.*)$",
+      "target": "/odata/v4/core/$1",
+      "destination": "cap-backend"
+    },
+    {
       "source": "^/odata/v4/template/(.*)$",
       "target": "/odata/v4/template/$1",
       "destination": "cap-backend"

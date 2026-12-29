@@ -3,7 +3,11 @@
   "sap.app": {
     "id": "cap.template.items",
     "type": "application",
-    "i18n": "i18n/i18n.properties",
+    "i18n": {
+      "bundleUrl": "i18n/i18n.properties",
+      "supportedLocales": ["", "de"],
+      "fallbackLocale": ""
+    },
     "applicationVersion": {
       "version": "1.0.0"
     },
@@ -59,7 +63,9 @@
       "i18n": {
         "type": "sap.ui.model.resource.ResourceModel",
         "settings": {
-          "bundleName": "items.i18n.i18n"
+          "bundleName": "items.i18n.i18n",
+          "supportedLocales": ["", "de"],
+          "fallbackLocale": ""
         }
       }
     },
@@ -112,7 +118,7 @@
                   "actions": {
                     "CustomNavigateHome": {
                       "press": "items.ext.controller.ListReportExtension.navigateToHome",
-                      "text": "Home",
+                      "text": "{i18n>actionHome}",
                       "enabled": true,
                       "visible": true
                     }
@@ -135,7 +141,7 @@
                   "actions": {
                     "CustomBackToList": {
                       "press": "items.ext.controller.ObjectPageExtension.navigateToList",
-                      "text": "Back to List",
+                      "text": "{i18n>actionBackToList}",
                       "enabled": true,
                       "visible": true
                     }

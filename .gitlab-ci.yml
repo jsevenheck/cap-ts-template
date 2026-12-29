@@ -92,6 +92,7 @@ build:
     # mta.yaml installs the lockfile and runs cds build --production.
     - mbt build --mtar archive.mtar
     - test -s mta_archives/archive.mtar
+    - node scripts/ci/check-build.cjs
   artifacts:
     paths: [mta_archives/archive.mtar]
     expire_in: 1 week

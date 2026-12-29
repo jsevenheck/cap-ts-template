@@ -13,8 +13,10 @@
 
 // The application-layer check gives users a clear message; the DB constraint
 // protects uniqueness from concurrent activations / writes.
+using { managed } from '@sap/cds/common';
+
 @assert.unique.name: [name]
-entity items {
+entity items : managed {
   key ID          : UUID                            @title: '{i18n>ItemID}';
       name        : String(100) not null            @title: '{i18n>ItemName}'
                                                     @assert: (case when trim(name) = '' then 'ITEM_NAME_EMPTY' end)
