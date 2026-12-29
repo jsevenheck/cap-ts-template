@@ -82,7 +82,7 @@ function applyDevRole(role) {
 
 async function boot() {
   try {
-    const response = await fetch('/odata/v4/template/userContext()', {
+    const response = await fetch('/odata/v4/core/userContext()', {
       headers: { Accept: 'application/json' },
     });
 

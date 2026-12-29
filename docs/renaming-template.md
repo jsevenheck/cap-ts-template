@@ -11,3 +11,5 @@ Replace in this order, searching the whole repo for each old string (`git grep -
 7. **Texts:** landing page title and footer (`app/router/index.html`), `mta.yaml` `description`, `package.json` `description`, `README.md`.
 
 Run `npm test` and `npm run lint:all` afterwards, then `git grep -n -i template` for leftovers (`sap.fe.templates` and CSS `grid-template-*` are SAP/CSS names — keep them).
+
+`CoreService` is generic and keeps its name; only adjust the role names in `srv/code/CoreService.ts`.

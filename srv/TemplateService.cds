@@ -14,10 +14,4 @@ service TemplateService {
     canDelete : Boolean; // Admin only
   }
 
-  // Returns the authenticated user's roles — consumed by app/router/index.html
-  // to show/hide tiles on the landing page.
-  function userContext() returns {
-    roles : array of String;
-  };
-
 }

@@ -13,6 +13,7 @@ Open the guide for the task at hand — not all of them upfront.
 | [fiori-elements.md](fiori-elements.md)         | change Fiori annotations, `manifest.json` or FPM actions                           |
 | [adding-a-new-app.md](adding-a-new-app.md)     | add another Fiori app                                                              |
 | [destinations.md](destinations.md)             | call an external API from CAP                                                      |
+| [recipes.md](recipes.md)                       | add background jobs, a system API, AMS attributes, audit events or telemetry       |
 | [deployment.md](deployment.md)                 | deploy manually, test against HANA (hybrid), enable the Audit Log                  |
 | [ci-cd.md](ci-cd.md)                           | set up GitHub Actions / GitLab CI and CF deployment                                |
 | [security.md](security.md)                     | change IAS, approuter headers/CSP, dependency overrides or pinned versions         |

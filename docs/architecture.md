@@ -20,8 +20,10 @@ _i18n/                         CAP labels and messages (English fallback + Germa
 db/schema.cds                  entity items (no namespace → table ITEMS)
 db/undeploy.json               HDI undeploy allow-list (never *.hdbtable)
 srv/TemplateService.cds        service definition, UIPermissions singleton — no auth
+srv/CoreService.cds            userContext() for the landing page (every signed-in user)
 srv/annotation.cds             imports everything in srv/annotations/
 srv/annotations/TemplateServiceAuth.cds   @requires / @restrict
+srv/annotations/TemplateServiceConcurrency.cds   ETag on Items (optimistic locking)
 srv/handler/TemplateService.ts handler registration in init()
 srv/code/TemplateService.ts    handler logic
 app/items/                     Fiori Elements app (annotations.cds = all UI annotations)

@@ -6,12 +6,14 @@ Why the security-relevant configuration looks the way it does. Change these only
 
 - **IAS redirect URIs are exact** (`mta.yaml`, no `*` prefix, no localhost): the app is single-tenant, and a `*` prefix would also match foreign routes on the shared CF domain. SAP documents wildcards (`*.<host>`) for multitenancy only. Local development runs without IAS (`xs-app-local.json`).
 - **`xsuaa-cross-consumption: false`**: there are no XSUAA consumers ([authentication.md](authentication.md) — never add XSUAA).
+- **`CoreService` only requires `authenticated-user`**: it returns the caller's own roles, nothing else.
 - **Service-level `@requires` plus entity `@restrict`**: an authenticated user without an AMS policy gets 403. Covered by the test `authenticated user without role → 403`.
 
 ## Approuter
 
 - **Sign-out** via `POST /do/logout` with CSRF token (`logoutMethod: POST`, as the approuter docs recommend — a GET logout can be triggered by any foreign page). The landing page button (`launcher.js`, hidden locally) fetches the token, posts, and follows the returned IAS logout URL; IAS redirects to `/logout.html` (the only route without authentication). Session timeout: 15 minutes.
-- **Headers**: HSTS, `X-Content-Type-Options`, `Referrer-Policy` and a CSP **without `'unsafe-inline'` in `script-src`**. Keep scripts in files (e.g. `launcher.js`) and add a `localDir` route for each, never inline `<script>`. `style-src` keeps `'unsafe-inline'` because UI5 needs it for some controls.
+- **Explicit backend routes only**: `xs-app.json` has no catch-all to the backend, so a new service is not reachable through the approuter until it gets its own route. CAP authorization still applies to every request. `xs-app-local.json` keeps the catch-all.
+- **Headers**: HSTS, `X-Content-Type-Options`, `Referrer-Policy` and a CSP **without `'unsafe-inline'` in `script-src`**. Keep scripts in files (e.g. `launcher.js`) and add a `localDir` route for each, never inline `<script>`. `style-src` keeps `'unsafe-inline'` because UI5 needs it for some controls. `worker-src` allows `blob:` for the web workers of UI5 charts; `cds watch` sends no CSP, so CSP problems only show up behind the approuter.
 - `csrfProtection: true` on all backend routes.
 - **Session cookie** is `__Host-JSESSIONID` (approuter 24 default; OAuth state cookies get the same prefix). The approuter enforces HTTPS: plain HTTP gets 403 unless the request carries `X-Forwarded-Proto: https`, and `SECURE_SESSION_COOKIE=false` does not change that. Only `start.js --local` opts out with `SESSION_COOKIE_HOST_PREFIX=false` — never set it in `mta.yaml` or `mta-*.mtaext`. Scripts and tests that read the cookie need the new name, and an HTTP health check on the approuter must send the header.
 

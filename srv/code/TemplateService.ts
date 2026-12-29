@@ -29,7 +29,3 @@ export const readUIPermissions = (req: Request) => ({
   canWrite: req.user.is('Admin') || req.user.is('TemplateUser'),
   canDelete: req.user.is('Admin'),
 });
-
-export const readUserContext = (req: Request) => ({
-  roles: ['Admin', 'TemplateUser'].filter((role) => req.user.is(role)),
-});

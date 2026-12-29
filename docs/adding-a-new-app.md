@@ -55,6 +55,7 @@ app/
       manifest.json          # Routing, data source, entity set config
       i18n/
         i18n.properties
+        i18n_de.properties
 ```
 
 Use `app/items/` as a reference for all files — copy and adjust names/IDs.
@@ -62,7 +63,8 @@ Use `app/items/` as a reference for all files — copy and adjust names/IDs.
 Key replacements when copying from `items`:
 
 - `cap.template.items` → `cap.template.<name>` (app ID in manifest.json)
-- `Items` → your entity name
+- `Items` → your entity name (also the page ID in `ObjectPageLifecycle.controller.js`)
+- Keep `data-sap-ui-flexibility-services` in `index.html` and `supportedLocales` in `manifest.json`
 - `ItemsList` / `ItemsObjectPage` → `<Name>List` / `<Name>ObjectPage`
 - Set `sap.app.applicationVersion.version` in `manifest.json` to the app's release version
 
@@ -106,7 +108,7 @@ The `app/router/webapp/` directory is gitignored and rebuilt on every `mbt build
 
 ## 4. `app/router/xs-app.json` — Add Route (Production)
 
-Add a route for the new app before the catch-all route:
+Add a route for the new app. A new service needs its own route too (`^/odata/v4/<service>/(.*)`, see the existing ones) — there is no catch-all:
 
 ```json
 {
@@ -264,7 +266,7 @@ If you copied the controller extensions, add the Home action to `content.header.
     "actions": {
       "CustomNavigateHome": {
         "press": "<name>.ext.controller.ListReportExtension.navigateToHome",
-        "text": "Home",
+        "text": "{i18n>actionHome}",
         "enabled": true,
         "visible": true
       }
@@ -281,7 +283,7 @@ And for the Object Page target:
     "actions": {
       "CustomBackToList": {
         "press": "<name>.ext.controller.ObjectPageExtension.navigateToList",
-        "text": "Back to List",
+        "text": "{i18n>actionBackToList}",
         "enabled": true,
         "visible": true
       }

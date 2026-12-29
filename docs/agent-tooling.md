@@ -20,6 +20,10 @@ The scripts install RTK (Rust Token Killer) and the Trail CLI (`@trailhq/trail-c
 
 `.mcp.json` (Claude Code) and `.pi/mcp.json` (Pi) start the CAP, Fiori and UI5 MCP servers via `npx`. They run the latest release within their major version (`@0`, `@1`); a new major is adopted deliberately in both files.
 
+The CAP server is started with `-p onnxruntime-node@1.30.0`. Without it npm installs a second, newer `onnxruntime-node` next to the one `@huggingface/transformers` pins, and on Windows the server crashes at the first `search_docs` call ("requested API version [31] is not available"). Remove the pin once `npm ls onnxruntime-node` of a fresh install shows a single version.
+
+The first start downloads the embedding model (about 128 MB to `~/.cds/models`). A cold `npx` start can take over 20 seconds; if a server does not connect, reconnect it, or set `MCP_TIMEOUT=60000` in your environment.
+
 ## Agent permissions
 
 `.claude/settings.json` (Claude Code) and `.pi/extensions/policy.ts` (Pi) follow the same principle: **everything is allowed unless it is denied**, including all configured MCP servers. Keep both deny lists in sync.

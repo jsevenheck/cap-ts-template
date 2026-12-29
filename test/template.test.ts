@@ -2,8 +2,11 @@ import { describe, it, beforeAll, beforeEach } from 'vitest';
 import cds from '@sap/cds';
 
 const BASE = '/odata/v4/template';
-const ADMIN = { auth: { username: 'admin', password: '' } };
-const TEMPLATE_USER = { auth: { username: 'templateUser', password: '' } };
+const USER_CONTEXT = '/odata/v4/core/userContext()';
+// Items use ETags; the functional tests accept any version, "optimistic locking" checks the rest.
+const ANY_VERSION = { 'If-Match': '*' };
+const ADMIN = { auth: { username: 'admin', password: '' }, headers: ANY_VERSION };
+const TEMPLATE_USER = { auth: { username: 'templateUser', password: '' }, headers: ANY_VERSION };
 const NO_ROLE_USER = { auth: { username: 'noRoleUser', password: '' } };
 
 // cds.test() must be inside a describe block — SAP best practice for Jest/Mocha portability.
@@ -28,11 +31,8 @@ describe('TemplateService', () => {
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     const runtime = require('@sap/ams/src/cap/env/amsPluginRuntime');
     if (!runtime.mockedAuthActive) return;
-    try {
-      await runtime.ams.whenReady(20);
-    } catch {
-      /* let tests surface the real issue */
-    }
+    // A timeout fails here, not later as an unrelated 500 in the first test.
+    await runtime.ams.whenReady(55);
   });
 
   // ── helpers ───────────────────────────────────────────────────────────────
@@ -50,7 +50,7 @@ describe('TemplateService', () => {
     return POST(
       `${BASE}/Items(ID=${id},IsActiveEntity=false)/TemplateService.draftActivate`,
       {},
-      { ...ADMIN, headers: { 'Accept-Language': language } },
+      { ...ADMIN, headers: { ...ANY_VERSION, 'Accept-Language': language } },
     );
   }
 
@@ -156,6 +156,27 @@ describe('TemplateService', () => {
     });
   });
 
+  describe('optimistic locking', () => {
+    beforeEach(test.data.reset);
+
+    const item = `${BASE}/Items(ID=11111111-1111-1111-1111-111111111111,IsActiveEntity=true)`;
+    const remove = (headers: Record<string, string>) => DELETE(item, { auth: ADMIN.auth, headers });
+
+    it('requires the version that was read', async () => {
+      await rejects(remove({})).to.be.rejectedWith(/428/);
+    });
+
+    it('rejects an outdated version', async () => {
+      await rejects(remove({ 'If-Match': 'W/"2000-01-01T00:00:00Z"' })).to.be.rejectedWith(/412/);
+    });
+
+    it('accepts the current version', async () => {
+      const { data } = await GET(item, ADMIN);
+      const { status } = await remove({ 'If-Match': data['@odata.etag'] });
+      expect(status).to.equal(204);
+    });
+  });
+
   // ── UIPermissions ──────────────────────────────────────────────────────────
 
   describe('UIPermissions', () => {
@@ -175,13 +196,22 @@ describe('TemplateService', () => {
   // ── userContext ────────────────────────────────────────────────────────────
 
   describe('userContext', () => {
+    it('answers a user without any role with an empty list', async () => {
+      const { data } = await GET(USER_CONTEXT, NO_ROLE_USER);
+      expect(data.roles).to.deep.equal([]);
+    });
+
+    it('rejects an anonymous request', async () => {
+      await rejects(GET(USER_CONTEXT)).to.be.rejectedWith(/401/);
+    });
+
     it('returns Admin role for admin user', async () => {
-      const { data } = await GET(`${BASE}/userContext()`, ADMIN);
+      const { data } = await GET(USER_CONTEXT, ADMIN);
       expect(data.roles).to.include('Admin');
     });
 
     it('returns TemplateUser role (not Admin) for templateUser', async () => {
-      const { data } = await GET(`${BASE}/userContext()`, TEMPLATE_USER);
+      const { data } = await GET(USER_CONTEXT, TEMPLATE_USER);
       expect(data.roles).to.include('TemplateUser');
       expect(data.roles).to.not.include('Admin');
     });
@@ -198,7 +228,6 @@ describe('TemplateService', () => {
 
     it('authenticated user without role → 403 (service-level @requires)', async () => {
       await rejects(GET(`${BASE}/Items`, NO_ROLE_USER)).to.be.rejectedWith(/403/);
-      await rejects(GET(`${BASE}/userContext()`, NO_ROLE_USER)).to.be.rejectedWith(/403/);
     });
 
     it('templateUser can read items', async () => {

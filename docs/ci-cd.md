@@ -1,5 +1,7 @@
 # CI and deployment on Cloud Foundry
 
+The MTA build is followed by `scripts/ci/check-build.cjs` on both providers: every TypeScript source and `@impl` handler is in `gen/srv`, and no tests or local configuration are. After a local `npm run build`: `npm run check:build`.
+
 ## GitHub Actions CI/CD
 
 [The workflow](../.github/workflows/ci.yml) verifies pull requests and pushes to the repository's default and deployment branches. It uses Node from `.nvmrc`, Java for AMS, and the same npm scripts, MBT install script and `mta.yaml` as GitLab. No CF credentials are needed for verification. The workflow token is read-only. Actions are pinned to commit SHAs; Dependabot updates SHA and version comment monthly ([dependency-updates.md](dependency-updates.md)).
