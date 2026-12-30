@@ -12,7 +12,7 @@ Optional. Nothing here is needed to build, test or deploy the app.
 bash scripts/setup-agent-tools.sh      # macOS
 ```
 
-The scripts install RTK (Rust Token Killer) and the Trail CLI (`@trailhq/trail-code`) for the current user if missing, then **ask** before each global integration: RTK hook for Claude Code, RTK extension for Pi, the third-party `pi-graft` package, a user-scoped Trail MCP server. They never change this repository. Afterwards, in the repo: `trail build` for the code graph.
+The scripts install RTK (Rust Token Killer) and the Trail CLI (`@trailhq/trail-code`) for the current user if missing, then **ask** before each global integration: RTK hook for Claude Code, RTK extension for Pi, and a user-scoped Trail MCP server. They never change this repository. Afterwards, in the repo: `trail build` for the code graph.
 
 **Trail wiring:** run `trail init --agents claude pi --team` (preview with `--dry-run`). In the repo it only writes the `SessionStart` hook in `.claude/settings.json` and `.trail/hook.cjs` (both committed); Pi gets Trail as a machine-level hooks extension plus the `trail` CLI, not as an MCP server. Always list **every** agent you use: `--agents` removes Trail's wiring for unlisted agents, including user-level files.
 

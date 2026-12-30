@@ -107,13 +107,6 @@ if (Confirm-Action 'Preview and install RTK global Pi extension?') {
     }
 }
 
-if ((Get-Command pi -ErrorAction SilentlyContinue) -and (Confirm-Action 'Install third-party pi-graft globally in Pi? (It runs extension code.)')) {
-    & pi install npm:pi-graft
-    if ($LASTEXITCODE -ne 0) { throw 'Pi failed to install pi-graft.' }
-} elseif (-not (Get-Command pi -ErrorAction SilentlyContinue)) {
-    Write-Host 'Pi CLI not found; skipped pi-graft. After installing Pi, run: pi install npm:pi-graft'
-}
-
 if (Get-Command claude -ErrorAction SilentlyContinue) {
     & claude mcp get trail *> $null
     if ($LASTEXITCODE -eq 0) {
@@ -128,4 +121,4 @@ if (Get-Command claude -ErrorAction SilentlyContinue) {
 
 Write-Host "`nDone. Trail creates a separate local graph per repo; in each repo run: trail build"
 Write-Host 'For Trail project-local Claude wiring, preview first: trail init --agents claude --dry-run'
-Write-Host 'For Pi instructions, pi-graft documents: trail init --agents agents'
+Write-Host 'For native Trail wiring for Claude and Pi, preview: trail init --agents claude pi --team --dry-run'
